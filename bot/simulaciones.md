@@ -101,3 +101,6 @@ Referencias de problemas encontrados (detalle al final): **P1** a **P7**.
 - **P5. Descripción de optimizacion_constante.** Decía "después de ofrecer". Ya está el texto corregido.
 - **P6. Presupuesto.** El Caso B pregunta "¿Tenés pensado un presupuesto aproximado?", pero la regla 13 dice que el bot no puede usarlo (no tiene precios), y la venta dice que no haga preguntas que no ayudan. Arreglo: sacar esa pregunta.
 - **P7. Campo consulta de Buscar_vehiculos_baserow.** Dice "detalle" para "información del auto", y el prompt dice "stock". Arreglo: alinear el texto del campo con el prompt.
+
+## Estado
+P1, P2, P3, P4 y P6 corregidos en el prompt. P5 y P7 corregidos en los textos de las herramientas (se pegan en n8n). En la revisión de las correcciones también se agregó "de a una pregunta por mensaje" al Flujo Otros Servicios.
