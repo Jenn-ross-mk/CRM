@@ -33,6 +33,9 @@ begin
   perform pg_temp.ok(not exists (select 1 from bot_leads_para_seguimiento() where lead_id = l), 'a los 20 min todavía no hay seguimiento');
   perform pg_temp.pasar(l, interval '11 minutes');
   perform pg_temp.ok((select seguimiento from bot_leads_para_seguimiento() where lead_id = l) = 1, 'a los 30 min: seguimiento 1');
+  perform pg_temp.ok((select nombre from bot_leads_para_seguimiento() where lead_id = l) = '', 'sin nombre dado en la charla, el nombre va vacío (no el del perfil)');
+  update leads set nombre_cliente = 'Carla' where id = l;
+  perform pg_temp.ok((select nombre from bot_leads_para_seguimiento() where lead_id = l) = 'Carla', 'con nombre dado en la charla, va ese nombre');
 
   r := bot_enviar_seguimiento(l, 1, '¿Pudiste pensar qué vehículo te interesa?');
   perform pg_temp.ok((r->>'enviar')::boolean, 'enviar el seguimiento 1 devuelve enviar = true');
