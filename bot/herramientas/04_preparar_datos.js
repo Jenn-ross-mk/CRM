@@ -3,7 +3,7 @@ const g = $('Gatillo').first().json;
 const d = g;
 
 // Ayudas para limpiar los valores
-const limpio = (v) => String(v ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim().replace(/\s+/g, '_');
+const limpio = (v) => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/\s+/g, '_');
 const texto = (v) => (v === null || v === undefined || typeof v === 'object') ? '' : String(v).trim();
 const elegir = (v, opciones) => opciones[limpio(v)] || '';
 const siNo = (v) => {
