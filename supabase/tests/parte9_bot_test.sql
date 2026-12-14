@@ -106,27 +106,7 @@ update leads set estado = 'cerrado' where id = (select (v->>'lead_id')::bigint f
 insert into r values ('re', bot_registrar_entrante('whatsapp', '5492800000011', 'C1', null, 'texto', 'Volví', null, 'wamid.14'));
 select pg_temp.ok(v->>'lead_id' = (select v->>'lead_id' from r where k = 't1') and v->>'estado' = 'derivado', 'chat cerrado: mismo lead, reabierto con su vendedor') from r where k = 're';
 
--- 14. Seguimientos (esta prueba depende de que la hora de Argentina esté entre 7 y 22).
-do $$
-declare l bigint;
-begin
-  if (now() at time zone 'America/Argentina/Buenos_Aires')::time not between time '07:00' and time '22:00' then
-    raise notice 'SALTEADO  seguimientos (fuera de la franja 7-22)'; return;
-  end if;
-  l := (select (v->>'lead_id')::bigint from r where k = 'ig2');
-  update leads set ultima_interaccion = now() - interval '40 minutes' where id = l;
-  perform bot_registrar_saliente(l, 'texto', 'Hola Luis, ¿qué vehículo buscás?', null, null);
-  perform pg_temp.ok((select seguimiento from bot_leads_para_seguimiento() where lead_id = l) = 1, 'a los 30 min sin respuesta: seguimiento 1');
-  perform bot_registrar_seguimiento(l, 1);
-  perform pg_temp.ok(not exists (select 1 from bot_leads_para_seguimiento() where lead_id = l), 'después del 1, espera a las 2 horas');
-  update leads set ultima_interaccion = now() - interval '2 hours 5 minutes' where id = l;
-  perform pg_temp.ok((select seguimiento from bot_leads_para_seguimiento() where lead_id = l) = 2, 'a las 2 horas: seguimiento 2');
-  perform bot_registrar_seguimiento(l, 2);
-  perform pg_temp.ok(not exists (select 1 from bot_leads_para_seguimiento() where lead_id = l), 'no hay tercer seguimiento');
-  l := (select (v->>'lead_id')::bigint from r where k = 'w2');
-  update leads set ultima_interaccion = now() - interval '40 minutes' where id = l;
-  perform pg_temp.ok(not exists (select 1 from bot_leads_para_seguimiento() where lead_id = l), 'si el último mensaje es del cliente, no hay seguimiento');
-end $$;
+-- 14. Seguimientos: se prueban en parte13_seguimientos_test.sql (la Parte 13 reemplaza bot_registrar_seguimiento).
 
 -- 15. Borrar las pruebas.
 select pg_temp.ok(bot_borrar_pruebas() = 1, 'bot_borrar_pruebas borra el lead de prueba');
