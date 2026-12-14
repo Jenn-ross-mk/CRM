@@ -128,6 +128,16 @@ export interface Nota {
   creado_en: string;
 }
 
+/** Aviso del CRM para un usuario (lead asignado, lead no atendido). Llega al momento por Supabase Realtime. */
+export interface Notificacion {
+  id: number;
+  lead_id: number | null;
+  tipo: 'lead_asignado' | 'lead_no_atendido';
+  mensaje: string;
+  leida: boolean;
+  creado_en: string;
+}
+
 export interface Alerta {
   id: number;
   usuario_id: number;

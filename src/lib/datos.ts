@@ -3,7 +3,7 @@ import { crearClienteServidor } from './supabase/server';
 import { TRAMOS_SEGUIMIENTO, ordenEtapa, ordenFinal } from './constantes';
 import { diasDesde, fechaLocal, fechaMasDias, instanteLocal, msHaceDias } from './fechas';
 import { COLUMNAS_LEAD_PANEL, type Agenda, type LeadPanel } from './panel';
-import type { Alerta, EntradaHistorial, EtapaPipeline, Etiqueta, Horario, LeadBandeja, Mensaje, Nota, Reagendamiento, Sucursal, Turno, Usuario, Venta } from './tipos';
+import type { Alerta, EntradaHistorial, EtapaPipeline, Etiqueta, Horario, LeadBandeja, Mensaje, Nota, Notificacion, Reagendamiento, Sucursal, Turno, Usuario, Venta } from './tipos';
 
 export interface DetalleLead {
   lead: LeadBandeja;
@@ -125,6 +125,14 @@ export async function alertasDeHoy(usuarioId: number): Promise<AlertaHoy[]> {
   const { data } = await supabase.from('alertas').select('*, turno:turnos(tipo, estado)').eq('usuario_id', usuarioId).eq('leida', false)
     .gte('fecha_hora', instanteLocal(hoy, '00:00')).lt('fecha_hora', instanteLocal(fechaMasDias(hoy, 1), '00:00')).order('fecha_hora');
   return (data ?? []) as AlertaHoy[];
+}
+
+/** Últimas notificaciones del usuario (las nuevas llegan después por Realtime). */
+export async function notificacionesRecientes(usuarioId: number): Promise<Notificacion[]> {
+  const supabase = await crearClienteServidor();
+  const { data } = await supabase.from('notificaciones').select('id, lead_id, tipo, mensaje, leida, creado_en')
+    .eq('usuario_id', usuarioId).order('creado_en', { ascending: false }).limit(30);
+  return (data ?? []) as Notificacion[];
 }
 
 /** Horarios de los vendedores desde una fecha 'YYYY-MM-DD'. */

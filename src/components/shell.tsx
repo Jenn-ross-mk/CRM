@@ -5,18 +5,22 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState, useTransition } from 'react';
 import { cerrarSesion } from '@/app/acciones/auth';
 import { cambiarEstado } from '@/app/acciones/equipo';
-import type { EstadoUsuario, Usuario } from '@/lib/tipos';
+import type { EstadoUsuario, Notificacion, Usuario } from '@/lib/tipos';
 import { iniciales } from '@/lib/util';
 import { Iconos } from './iconos';
 import { ETIQUETA_ROL, itemsPorRol } from './navegacion';
 import { AvisoAlertas, type AlertaAviso } from './aviso-alertas';
+import { Notificaciones } from './notificaciones';
 import { Avatar } from './ui';
 
-export function Shell({ usuario, sucursal, alertasHoy, children }: { usuario: Usuario; sucursal: string | null; alertasHoy: AlertaAviso[]; children: React.ReactNode }) {
+export function Shell({ usuario, sucursal, alertasHoy, notificaciones, children }: {
+  usuario: Usuario; sucursal: string | null; alertasHoy: AlertaAviso[]; notificaciones: Notificacion[]; children: React.ReactNode;
+}) {
   const pathname = usePathname();
   const items = itemsPorRol(usuario.rol);
   const actual = items.find((i) => pathname.startsWith(i.href));
   const esBandeja = pathname.startsWith('/bandeja');
+  const rutaChat = usuario.rol === 'vendedor' ? '/bandeja' : '/gestion/mensajes';
 
   return (
     <div className="app">
@@ -52,12 +56,13 @@ export function Shell({ usuario, sucursal, alertasHoy, children }: { usuario: Us
             )}
             {esBandeja && <Suspense><BuscadorLeads /></Suspense>}
             {usuario.rol === 'vendedor' && <SelectorEstado inicial={usuario.estado} />}
+            <Notificaciones usuarioId={usuario.id} iniciales={notificaciones} rutaChat={rutaChat} />
             <Avatar nombre={usuario.nombre} foto={usuario.foto_url} />
           </div>
         </header>
         <main className="page-body">{children}</main>
         <AvisoAlertas usuarioId={usuario.id} alertas={alertasHoy} rutaAgenda={usuario.rol === 'vendedor' ? '/agendamientos' : null}
-          rutaChat={usuario.rol === 'vendedor' ? '/bandeja' : '/gestion/mensajes'} />
+          rutaChat={rutaChat} />
       </div>
     </div>
   );

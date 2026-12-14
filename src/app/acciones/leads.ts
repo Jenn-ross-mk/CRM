@@ -195,7 +195,7 @@ export async function reasignarLead(leadId: number, vendedorId: number): Promise
   }).eq('id', leadId);
   if (e) return error(e);
 
-  await supabase.from('asignaciones').insert({ lead_id: leadId, vendedor_id: vendedorId, motivo: lead.vendedor_id ? 'reasignacion' : 'manual' });
+  await supabase.from('asignaciones').insert({ lead_id: leadId, vendedor_id: vendedorId, motivo: lead.vendedor_id ? 'reasignacion' : 'manual', asignado_por: usuario.id });
   await supabase.from('lead_historial').insert({
     lead_id: leadId,
     tipo: 'asignacion',
@@ -261,7 +261,7 @@ export async function crearLead(fd: FormData): Promise<Resultado> {
   }).select('id').single();
   if (e || !lead) return error(e ?? 'No se pudo crear el lead.');
 
-  if (vendedorId) await admin.from('asignaciones').insert({ lead_id: lead.id, vendedor_id: vendedorId, motivo: 'manual' });
+  if (vendedorId) await admin.from('asignaciones').insert({ lead_id: lead.id, vendedor_id: vendedorId, motivo: 'manual', asignado_por: usuario.id });
   await admin.from('lead_historial').insert({ lead_id: lead.id, tipo: 'asignacion', descripcion: `Lead cargado a mano por ${usuario.nombre}`, usuario_id: usuario.id });
 
   const primerMensaje = texto(fd, 'mensaje');
