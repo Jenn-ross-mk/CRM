@@ -1,0 +1,29 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select bot_registrar_saliente($1::bigint, $2::text, nullif($3::text, ''), nullif($4::text, ''), null, $5::text) as mensaje_id;",
+        "options": {
+          "queryReplacement": "={{ [ $json.lead_id, $json.tipo, $json.contenido, $json.media_url, $('Ordenar datos').first().json.es_prueba ? 'enviado' : 'pendiente' ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        3488,
+        -48
+      ],
+      "id": "905875e3-9065-4382-bd96-d6275f108276",
+      "name": "Guardar respuesta en CRM",
+      "credentials": {
+        "postgres": {
+          "id": "RgmedPkqynP1fhJT",
+          "name": "CRM prueba"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {}
+}
