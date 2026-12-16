@@ -172,7 +172,7 @@ function Renglon({ item, hoy }: { item: Item; hoy: string }) {
         {item.detalle && <div className="slot-cli">{item.detalle}</div>}
         {vigente && <AccionesAgenda turno={turno} compacto />}
         {nota && !esDeHoy && (
-          <button className="btn-link" style={{ fontSize: 12, color: 'var(--slate)', marginTop: 3 }} disabled={accion.pendiente} onClick={() => accion.ejecutar(() => eliminarAlerta(nota.id))}>Borrar</button>
+          <button className="btn-link" style={{ fontSize: 10.5, color: 'var(--slate)', marginTop: 3 }} disabled={accion.pendiente} onClick={() => accion.ejecutar(() => eliminarAlerta(nota.id))}>Borrar</button>
         )}
         <Toast resultado={accion.resultado?.ok ? null : accion.resultado} />
       </div>

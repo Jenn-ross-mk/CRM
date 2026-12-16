@@ -59,7 +59,7 @@ function Resumen({ mes, comunicados, giras, rankingConv, rankingPlan }: Props) {
         </div>
         <div className="dcard">
           <h3>Ranking mensual</h3>
-          <p className="dcard-sub">Ventas concretadas · {mes} · <Link href="/ranking" className="btn-link" style={{ fontSize: 12.5 }}>ver completo</Link></p>
+          <p className="dcard-sub">Ventas concretadas · {mes} · <Link href="/ranking" className="btn-link" style={{ fontSize: 11 }}>ver completo</Link></p>
           <div className="rank-cols">{columna('Convencional', rankingConv)}{columna('Plan de ahorro', rankingPlan)}</div>
         </div>
       </div>
