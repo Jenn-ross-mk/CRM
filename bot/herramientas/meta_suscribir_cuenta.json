@@ -1,0 +1,72 @@
+{
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "d3a4b5c6-3333-4c4d-9e5f-000000000001",
+      "name": "Ejecutar a mano"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v25.0/1116166594796591/subscribed_apps",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "id": "d3a4b5c6-3333-4c4d-9e5f-000000000002",
+      "name": "Suscribir cuenta de prueba a la app"
+    },
+    {
+      "parameters": {
+        "url": "https://graph.facebook.com/v25.0/1116166594796591/subscribed_apps",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "id": "d3a4b5c6-3333-4c4d-9e5f-000000000003",
+      "name": "Ver apps suscriptas"
+    }
+  ],
+  "connections": {
+    "Ejecutar a mano": {
+      "main": [
+        [
+          {
+            "node": "Suscribir cuenta de prueba a la app",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Suscribir cuenta de prueba a la app": {
+      "main": [
+        [
+          {
+            "node": "Ver apps suscriptas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
