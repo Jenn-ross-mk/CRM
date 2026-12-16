@@ -833,14 +833,14 @@ body{letter-spacing:-.005em;
 /* Login y restablecer: fondo de seda, tarjeta translúcida y logo Akar · Chevrolet */
 .login-screen{background:#EEF0F3;overflow:hidden;}
 .login-screen::before{content:"";position:absolute;inset:-10%;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 1000' preserveAspectRatio='xMidYMid slice'><defs><linearGradient id='a' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23FFFFFF'/><stop offset='.55' stop-color='%23E9ECF1'/><stop offset='1' stop-color='%23FFFFFF'/></linearGradient><linearGradient id='b' x1='1' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23DDE2E9'/><stop offset='.5' stop-color='%23FFFFFF'/><stop offset='1' stop-color='%23E3E7ED'/></linearGradient><filter id='f'><feGaussianBlur stdDeviation='18'/></filter></defs><rect width='1600' height='1000' fill='%23EEF0F3'/><g filter='url(%23f)'><path d='M-100 620 C 260 420 520 820 860 600 S 1400 300 1720 520 L1720 1100 L-100 1100Z' fill='url(%23a)'/><path d='M-100 300 C 300 120 600 480 980 300 S 1450 80 1720 220 L1720 -100 L-100 -100Z' fill='url(%23b)'/><path d='M200 1000 C 500 760 820 980 1100 760 S 1500 640 1700 760' stroke='%23FFFFFF' stroke-width='90' fill='none' opacity='.9'/><path d='M-50 460 C 380 300 640 640 1000 470 S 1460 260 1700 380' stroke='%23D6DCE4' stroke-width='60' fill='none' opacity='.7'/></g></svg>") center/cover no-repeat;}
-.login-card{position:relative;width:380px;max-width:calc(100vw - 32px);padding:34px 32px 26px;border-radius:24px;background:rgba(255,255,255,.74);backdrop-filter:blur(20px) saturate(1.2);-webkit-backdrop-filter:blur(20px) saturate(1.2);border:1px solid rgba(255,255,255,.9);box-shadow:0 30px 70px rgba(16,24,40,.14),0 2px 6px rgba(16,24,40,.05);}
-.login-marca{display:block;width:100%;max-width:160px;height:auto;margin:6px auto 24px;}
+.login-card{position:relative;width:340px;max-width:calc(100vw - 32px);padding:44px 30px 34px;border-radius:24px;background:rgba(255,255,255,.74);backdrop-filter:blur(20px) saturate(1.2);-webkit-backdrop-filter:blur(20px) saturate(1.2);border:1px solid rgba(255,255,255,.9);box-shadow:0 30px 70px rgba(16,24,40,.14),0 2px 6px rgba(16,24,40,.05);}
+.login-marca{display:block;width:100%;max-width:150px;height:auto;margin:4px auto 30px;}
 .login-card h2{font-size:20px;font-weight:800;letter-spacing:-.02em;margin-bottom:4px;}
-.login-card .login-sub{font-size:12.5px;margin-bottom:20px;}
-.login-card .fld{margin-bottom:11px;}
+.login-card .login-sub{font-size:12.5px;margin-bottom:28px;}
+.login-card .fld{margin-bottom:14px;}
 .login-card .fld label{font-size:9.5px;letter-spacing:.08em;}
 .login-card .fld input{height:40px;padding:0 16px;border-radius:999px;background:rgba(242,244,247,.9);border:1px solid transparent;font-size:13px;}
 .login-card .fld input:focus{outline:none;background:#fff;border-color:var(--navy-300);box-shadow:0 0 0 4px rgba(0,51,102,.08);}
-.login-card .alert-btn{height:42px;font-size:13.5px;font-weight:700;margin-top:8px !important;box-shadow:0 10px 22px rgba(0,51,102,.24);}
-.login-card .btn-link{display:block;margin:14px auto 0 !important;font-size:12px;}
+.login-card .alert-btn{height:42px;font-size:13.5px;font-weight:700;margin-top:14px !important;box-shadow:0 10px 22px rgba(0,51,102,.24);}
+.login-card .btn-link{display:block;margin:18px auto 0 !important;font-size:12px;}
 @media (max-width:600px){.login-card{padding:28px 20px 22px;border-radius:20px;}.login-marca{max-width:140px;margin:4px auto 20px;}}
