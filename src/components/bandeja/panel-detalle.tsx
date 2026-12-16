@@ -74,7 +74,7 @@ function TabInfo({ detalle, modo, usuarios, yo, misSucursales, sucursalNombre, m
       <div className="detail-block">
         <p className="detail-label" style={{ display: 'flex', justifyContent: 'space-between' }}>
           Datos del lead
-          <button className="btn-link" style={{ fontSize: 10 }} onClick={() => setEditando(!editando)}>{editando ? 'Cancelar' : 'Editar'}</button>
+          <button className="btn-link" style={{ fontSize: 11 }} onClick={() => setEditando(!editando)}>{editando ? 'Cancelar' : 'Editar'}</button>
         </p>
         {editando ? (
           <form action={(fd) => datos.ejecutar(() => actualizarDatosLead(lead.id, fd), (r) => r.ok && setEditando(false))}>
@@ -120,7 +120,6 @@ function TabInfo({ detalle, modo, usuarios, yo, misSucursales, sucursalNombre, m
             onClick={() => reasignar.ejecutar(() => reasignarLead(lead.id, Number(destino)))}>
             {lead.vendedor_id ? 'Reasignar conversación' : 'Asignar conversación'}
           </button>
-          {lead.modo === 'bot' && <p className="dcard-sub" style={{ margin: '6px 0 0' }}>Al asignarla, el bot deja de responder en esta conversación.</p>}
           <Toast resultado={reasignar.resultado} />
         </div>
       )}

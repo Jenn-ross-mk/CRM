@@ -75,7 +75,7 @@ export default async function PipelinePage({ searchParams }: { searchParams: Pro
         <div className="stat-card"><div className="stat-label">Estancados +7 días</div><div className="stat-value">{estancados}</div><div className="stat-foot">sin cambio de etapa esta semana</div></div>
         <div className="stat-card stat-card-alert">
           <div className="stat-label">Cuello de botella</div>
-          <div className="stat-value" style={{ fontSize: 17 }}>{peor.sector ? `-${Math.round(peor.caida * 100)}%` : '—'}</div>
+          <div className="stat-value" style={{ fontSize: 19 }}>{peor.sector ? `-${Math.round(peor.caida * 100)}%` : '—'}</div>
           <div className="stat-foot">{peor.sector ? `${peor.sector} · ${peor.de} → ${peor.a} (${peor.desde} a ${peor.hasta})` : 'Sin datos suficientes en el período'}</div>
         </div>
       </div>

@@ -11,7 +11,6 @@ export function GestionSucursales({ sucursales, vendedores }: { sucursales: Sucu
   return (
     <div className="dash">
       <div className="pipe-filters">
-        <span className="pipe-filters-note">Hacé clic en una sucursal para editarla o desactivarla.</span>
         <button className="btn-add-vendedor" onClick={() => setEditando('nueva')}>+ Nueva sucursal</button>
       </div>
       <div className="dcard">

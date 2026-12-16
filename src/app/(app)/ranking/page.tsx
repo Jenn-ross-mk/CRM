@@ -15,7 +15,7 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
         <FiltroSelect param="mes" valor={params.mes ?? ''} opciones={r.opcionesMes} />
       </div>
       <ToggleSector valor={r.sector} />
-      <RankingVista filas={r.filas} etiqueta={r.etiqueta} />
+      <RankingVista sector={r.sector} filas={r.filas} etiqueta={r.etiqueta} />
     </div>
   );
 }
