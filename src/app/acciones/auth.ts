@@ -32,7 +32,13 @@ export async function solicitarRecuperacion(email: string): Promise<string> {
   const supabase = await crearClienteServidor();
   const h = await headers();
   const base = process.env.NEXT_PUBLIC_SITE_URL ?? `${h.get('x-forwarded-proto') ?? 'http'}://${h.get('x-forwarded-host') ?? h.get('host')}`;
-  if (email) await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${base}/restablecer` });
-  // Misma respuesta exista o no el email, para no revelar usuarios.
+  if (!email) return 'Escribí tu email arriba y volvé a tocar este enlace.';
+  // Supabase responde igual exista o no el email (no revela usuarios); un error es siempre un problema de envío.
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${base}/restablecer` });
+  if (error) {
+    if (error.code === 'over_email_send_rate_limit') return 'Se alcanzó el límite de correos por hora. Probá de nuevo más tarde.';
+    if (error.code === 'email_address_not_authorized') return 'El servidor de correo no tiene permitido enviar a este email. Contactá a un administrador.';
+    return `No se pudo enviar el correo: ${error.message}`;
+  }
   return 'Si el email está registrado, te enviamos un enlace para restablecer la contraseña.';
 }
