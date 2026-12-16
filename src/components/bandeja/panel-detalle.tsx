@@ -205,7 +205,7 @@ function TabActividad({ detalle, porId, etapas }: Props) {
         {notas.length ? notas.map((n) => (
           <div key={n.id} className="note-item">
             {n.texto}
-            <div className="note-meta">{porId.get(n.usuario_id)?.nombre ?? '—'} · {fechaCorta(n.creado_en)} {horaLocal(n.creado_en)}</div>
+            <div className="note-meta">{(n.usuario_id !== null && porId.get(n.usuario_id)?.nombre) || '—'} · {fechaCorta(n.creado_en)} {horaLocal(n.creado_en)}</div>
           </div>
         )) : <div className="note-box">Sin notas registradas.</div>}
         <form onSubmit={(e) => { e.preventDefault(); accionNota.ejecutar(() => agregarNota(lead.id, nota), (r) => r.ok && setNota('')); }}>

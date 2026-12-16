@@ -123,7 +123,7 @@ export interface Mensaje {
 export interface Nota {
   id: number;
   lead_id: number;
-  usuario_id: number;
+  usuario_id: number | null;
   texto: string;
   creado_en: string;
 }
@@ -157,7 +157,7 @@ export interface Turno {
   cliente_telefono: string | null;
   vehiculo: string | null;
   sucursal_id: number | null;
-  vendedor_id: number;
+  vendedor_id: number | null;
   fecha_hora: string;
   estado: EstadoTurno;
   aprobado_por: number | null;
@@ -193,7 +193,7 @@ export interface Venta {
   lead_id: number | null;
   cliente_nombre: string;
   vehiculo: string;
-  vendedor_id: number;
+  vendedor_id: number | null;
   sucursal_id: number | null;
   sector: Sector;
   fecha: string;

@@ -7,6 +7,7 @@ export function calcularRanking(ventas: Venta[], usuarios: Usuario[], sucursales
   for (const v of ventas) {
     if (v.sector !== sector) continue;
     if (sucursalId && v.sucursal_id !== sucursalId) continue;
+    if (v.vendedor_id === null) continue; // venta de un usuario borrado: no tiene a quién sumarse
     conteo.set(v.vendedor_id, (conteo.get(v.vendedor_id) ?? 0) + 1);
   }
   return usuarios

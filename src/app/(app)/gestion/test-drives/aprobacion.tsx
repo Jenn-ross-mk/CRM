@@ -20,7 +20,7 @@ export function AprobacionTestDrives({ turnos, nombres, sucursales }: Props) {
       <div className="td-req-info">
         <div className="td-req-veh">{t.vehiculo} · {t.cliente_nombre}</div>
         <div className="td-req-sub">
-          {horaLocal(t.fecha_hora)} · {nombres[t.vendedor_id] ?? '—'} · Sucursal {t.sucursal_id ? sucursales[t.sucursal_id] : '—'}{t.cliente_telefono ? ` · ${t.cliente_telefono}` : ''}
+          {horaLocal(t.fecha_hora)} · {(t.vendedor_id !== null && nombres[t.vendedor_id]) || '—'} · Sucursal {t.sucursal_id ? sucursales[t.sucursal_id] : '—'}{t.cliente_telefono ? ` · ${t.cliente_telefono}` : ''}
         </div>
       </div>
     </>

@@ -117,6 +117,27 @@ export async function cambiarActivo(id: number, activo: boolean): Promise<Result
   return ok(activo ? 'Usuario reactivado.' : 'Usuario dado de baja.');
 }
 
+/**
+ * Borrado definitivo. Sus ventas, leads y demás registros quedan guardados sin vendedor; sus leads
+ * abiertos pasan a asignación manual (función eliminar_usuario, Parte 20). Después se borra su acceso.
+ */
+export async function eliminarUsuario(id: number): Promise<Resultado> {
+  const { esAdmin, usuario } = await contexto();
+  if (!esAdmin) return error('Solo un administrador puede eliminar usuarios.');
+  if (id === usuario.id) return error('No podés eliminarte a vos mismo.');
+  const admin = crearClienteAdmin();
+  const { data: u, error: e } = await admin.from('usuarios').select('auth_id').eq('id', id).single<{ auth_id: string | null }>();
+  if (e || !u) return error(e ?? 'No se encontró el usuario.');
+  const { error: e2 } = await admin.rpc('eliminar_usuario', { p_id: id });
+  if (e2) return error(e2);
+  if (u.auth_id) {
+    const { error: e3 } = await admin.auth.admin.deleteUser(u.auth_id);
+    if (e3) return error(`El usuario se eliminó del CRM, pero no se pudo borrar su acceso: ${e3.message}`);
+  }
+  refresh();
+  return ok('Usuario eliminado.');
+}
+
 export async function enviarRestablecerPassword(email: string): Promise<Resultado> {
   const { esAdmin } = await contexto();
   if (!esAdmin) return error('Solo un administrador puede hacer esto.');

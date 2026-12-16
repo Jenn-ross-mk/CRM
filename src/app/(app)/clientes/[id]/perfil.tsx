@@ -276,7 +276,7 @@ function Notas({ perfil, nombres }: Props) {
         {perfil.notas.length ? perfil.notas.map((n) => (
           <div key={n.id} className="note-item">
             {n.texto}
-            <div className="note-meta">{nombres[n.usuario_id] ?? '—'} · {cuando(n.creado_en)}</div>
+            <div className="note-meta">{(n.usuario_id !== null && nombres[n.usuario_id]) || '—'} · {cuando(n.creado_en)}</div>
           </div>
         )) : <Vacio>Sin notas todavía.</Vacio>}
       </div>

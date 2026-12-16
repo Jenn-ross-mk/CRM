@@ -168,3 +168,7 @@ Errores del bot viejo que hay que evitar (detalle en la conversación original):
 - Se cambió la contraseña de la base de Supabase: la credencial "CRM prueba" de botakar ya no conecta.
 - Probado desde el celular: responde. Se borraron las conversaciones de prueba.
 - Pendiente: confirmar la Parte 19 (bandeja en vivo) en Supabase; enviar por WhatsApp los seguimientos y los mensajes de vendedores; nunca usar Execute en "V1 · bot V1" (borra el webhook de Meta; se arregla apagando y encendiendo).
+
+## 16/12 · Borrar usuarios y correo de recuperación
+- `supabase/migrations/20261216000000_parte20_borrar_usuarios.sql` (Parte 20): borrado definitivo de usuarios desde Gestión → Vendedores ("Eliminar definitivamente"). Decisión de la usuaria: lo que estaba a su nombre queda guardado **sin vendedor**; sus leads abiertos pasan a asignación manual; sus alertas, notificaciones, horarios y sucursales a cargo se borran con él. Las ventas sin vendedor no suman en el ranking (no hay a quién). Prueba: `supabase/tests/parte20_borrar_usuarios_test.sql` (13 OK en Postgres 16 local). **Pendiente de ejecutar en Supabase.**
+- Login: si el correo de recuperación no sale, ahora se muestra el motivo (antes decía siempre "te enviamos un enlace").
