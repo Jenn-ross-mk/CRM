@@ -1,0 +1,193 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5e0b8a7c-2f41-4d3a-9b6e-1c2d3e4f5a61",
+              "leftValue": "={{ $('Ordenar datos').first().json.es_prueba }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3696,
+        -260
+      ],
+      "id": "c2f3a4b5-2222-4b3c-8d4e-000000000001",
+      "name": "¿Enviar por WhatsApp?"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Arma un envío a WhatsApp por cada mensaje que escribió el bot, en el mismo orden.\n// ID del número de WhatsApp que envía (hoy, el número de prueba de Meta).\nconst NUMERO_ID = '1473438572522803';\n\nconst partes = $('Separar mensajes').all();\nconst guardados = $input.all();\nconst canal_id = String($('Ordenar datos').first().json.canal_id || '');\n// Meta manda los celulares de Argentina como 549 + área + número; para enviar se usa 54 + área + número\nconst para = /^549\\d{10}$/.test(canal_id) ? '54' + canal_id.slice(3) : canal_id;\n\nreturn partes.map((p, i) => {\n  const d = p.json;\n  let cuerpo;\n  if (d.tipo === 'imagen') {\n    cuerpo = { type: 'image', image: { link: d.media_url } };\n  } else if (d.tipo === 'documento') {\n    const nombre = decodeURIComponent(String(d.media_url).split('?')[0].split('/').pop() || '') || 'archivo.pdf';\n    cuerpo = { type: 'document', document: { link: d.media_url, filename: nombre } };\n  } else {\n    cuerpo = { type: 'text', text: { body: d.contenido, preview_url: true } };\n  }\n  return { json: {\n    mensaje_id: guardados[i]?.json?.mensaje_id ?? null,\n    url: `https://graph.facebook.com/v25.0/${NUMERO_ID}/messages`,\n    cuerpo: { messaging_product: 'whatsapp', recipient_type: 'individual', to: para, ...cuerpo },\n  } };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3904,
+        -340
+      ],
+      "id": "c2f3a4b5-2222-4b3c-8d4e-000000000002",
+      "name": "Armar envíos"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        4112,
+        -340
+      ],
+      "id": "c2f3a4b5-2222-4b3c-8d4e-000000000003",
+      "name": "Enviar de a uno"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.cuerpo) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4320,
+        -260
+      ],
+      "id": "c2f3a4b5-2222-4b3c-8d4e-000000000004",
+      "name": "Enviar a WhatsApp",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select bot_marcar_envio($1::bigint, $2::text, nullif($3::text, '')) as marcado;",
+        "options": {
+          "queryReplacement": "={{ [ $('Enviar de a uno').item.json.mensaje_id, $json.messages?.[0]?.id ? 'enviado' : 'fallido', $json.messages?.[0]?.id ?? '' ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        4528,
+        -260
+      ],
+      "id": "c2f3a4b5-2222-4b3c-8d4e-000000000005",
+      "name": "Marcar envío",
+      "credentials": {
+        "postgres": {
+          "id": "RgmedPkqynP1fhJT",
+          "name": "CRM prueba"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        4736,
+        -260
+      ],
+      "id": "c2f3a4b5-2222-4b3c-8d4e-000000000006",
+      "name": "Pausa entre mensajes",
+      "webhookId": "6f1e2d3c-4b5a-4968-8776-655443322110"
+    }
+  ],
+  "connections": {
+    "¿Enviar por WhatsApp?": {
+      "main": [
+        [
+          {
+            "node": "Armar envíos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Armar envíos": {
+      "main": [
+        [
+          {
+            "node": "Enviar de a uno",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar de a uno": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Enviar a WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar a WhatsApp": {
+      "main": [
+        [
+          {
+            "node": "Marcar envío",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar envío": {
+      "main": [
+        [
+          {
+            "node": "Pausa entre mensajes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pausa entre mensajes": {
+      "main": [
+        [
+          {
+            "node": "Enviar de a uno",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

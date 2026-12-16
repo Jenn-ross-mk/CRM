@@ -1,0 +1,127 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+              "leftValue": "={{ $json.media_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        480
+      ],
+      "id": "b1e2c3d4-1111-4a2b-9c3d-000000000001",
+      "name": "¿Trae archivo?"
+    },
+    {
+      "parameters": {
+        "url": "=https://graph.facebook.com/v25.0/{{ $json.media_id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        656,
+        400
+      ],
+      "id": "b1e2c3d4-1111-4a2b-9c3d-000000000002",
+      "name": "Buscar archivo en Meta"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data0"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        848,
+        400
+      ],
+      "id": "b1e2c3d4-1111-4a2b-9c3d-000000000003",
+      "name": "Descargar archivo"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Junta el archivo descargado de WhatsApp con los datos del mensaje\nconst d = $('Datos de WhatsApp').item.json;\nconst archivo = $input.item.binary.data0;\nconst tipo = String(d.media_tipo || archivo.mimeType || '').split(';')[0].trim();\nconst extensiones = {\n  'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp',\n  'audio/ogg': 'ogg', 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/aac': 'aac', 'audio/amr': 'amr',\n  'application/pdf': 'pdf',\n};\nconst extension = extensiones[tipo] || 'bin';\narchivo.mimeType = tipo;\narchivo.fileExtension = extension;\narchivo.fileName = d.media_nombre || `archivo.${extension}`;\nreturn { json: d, binary: { data0: archivo } };\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        400
+      ],
+      "id": "b1e2c3d4-1111-4a2b-9c3d-000000000004",
+      "name": "Preparar archivo"
+    }
+  ],
+  "connections": {
+    "¿Trae archivo?": {
+      "main": [
+        [
+          {
+            "node": "Buscar archivo en Meta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Buscar archivo en Meta": {
+      "main": [
+        [
+          {
+            "node": "Descargar archivo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descargar archivo": {
+      "main": [
+        [
+          {
+            "node": "Preparar archivo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

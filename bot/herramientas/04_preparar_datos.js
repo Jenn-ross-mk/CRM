@@ -1,13 +1,9 @@
-// Datos que mandó el bot (texto en formato JSON)
+// Datos que mandó el bot: cada uno en su campo del Gatillo (vacío si el cliente no lo dio)
 const g = $('Gatillo').first().json;
-let d = g.datos;
-if (typeof d === 'string') {
-  try { d = JSON.parse(d.replace(/^```(?:json)?/i, '').replace(/```$/, '').trim()); } catch (e) { d = {}; }
-}
-if (!d || typeof d !== 'object' || Array.isArray(d)) d = {};
+const d = g;
 
 // Ayudas para limpiar los valores
-const limpio = (v) => String(v ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim().replace(/\s+/g, '_');
+const limpio = (v) => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/\s+/g, '_');
 const texto = (v) => (v === null || v === undefined || typeof v === 'object') ? '' : String(v).trim();
 const elegir = (v, opciones) => opciones[limpio(v)] || '';
 const siNo = (v) => {
@@ -31,15 +27,12 @@ const ficha = {
   vehiculo_interes: texto(d.vehiculo_interes),
   marca: texto(d.marca),
   modelo_anio: texto(d.modelo_anio),
-  uso: elegir(d.uso, { comercial: 'comercial', familiar: 'familiar', laboral: 'laboral', trabajo: 'laboral' }),
   forma_pago: elegir(d.forma_pago, {
     financiacion: 'financiacion', convencional: 'financiacion', venta_convencional: 'financiacion', tasa_0: 'financiacion',
     plan_ahorro: 'plan_ahorro', plan_de_ahorro: 'plan_ahorro', plan: 'plan_ahorro',
     contado: 'contado', efectivo: 'contado',
   }),
   entrega_vehiculo: siNo(d.entrega_usado),
-  clasificacion: elegir(d.clasificacion, { frio: 'frio', tibio: 'tibio', caliente: 'caliente' }),
-  urgencia: texto(d.urgencia),
   contexto_conversacion: texto(d.resumen),
   strike: siNo(d.pregunto_precio) === true ? '1' : '',
 };

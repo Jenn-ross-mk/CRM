@@ -1,6 +1,10 @@
 // Respuesta que escribió la IA
 const texto = String($('AI Agent').first().json.output || '');
-const lead_id = $('Guardar mensaje en CRM').first().json.lead.lead_id;
+const lead = $('Guardar mensaje en CRM').first().json.lead;
+const lead_id = lead.lead_id;
+
+// El saludo lo pone el flujo (no la IA), solo en la primera respuesta de la conversación
+const SALUDO = '¡Hola! Soy parte del equipo comercial de Akar Automotores Chevrolet, gracias por escribirnos.';
 
 // Cada bloque separado por [NM] es un mensaje aparte
 let partes = texto
@@ -15,12 +19,10 @@ partes = partes.map(p => {
   return p.slice(0, i + 1) + p.slice(i + 1).replace(/\s+-\s+(?=\S)/g, '\n- ');
 });
 
-// El saludo siempre va solo, aunque la IA lo haya pegado al resto
-const saludo = /^(¡?hola!?[^\n]*?gracias por (?:escribirnos|ponerte en contacto con nosotros)[.!]?)\s+([\s\S]+)$/i;
-partes = partes.flatMap(p => {
-  const m = p.match(saludo);
-  return m ? [m[1].trim(), m[2].trim()] : [p];
-});
+// Si la IA igual escribió un saludo, se saca: el único saludo es el del flujo
+const saludoIA = /^¡?hola!?[^\n]*?gracias por (?:escribirnos|ponerte en contacto con nosotros)[.!]?\s*/i;
+partes = partes.map(p => p.replace(saludoIA, '').trim()).filter(Boolean);
+if (lead.bot_ya_respondio === false) partes.unshift(SALUDO);
 
 // Si un mensaje trae una lista, la pregunta final va en un mensaje aparte
 partes = partes.flatMap(p => {
