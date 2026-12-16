@@ -14,6 +14,7 @@ import { FormCerrarLead } from '../cerrar-lead';
 import { Avatar, Toast, useAccion } from '../ui';
 import { FormNuevoLead } from './form-nuevo-lead';
 import { PanelDetalle } from './panel-detalle';
+import { useBandejaEnVivo } from './en-vivo';
 import { esSinAsignar, pasaFiltro, type FiltroBandeja } from './filtros-bandeja';
 
 export interface PropsBandeja {
@@ -49,6 +50,7 @@ export function Bandeja(props: PropsBandeja) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
+  useBandejaEnVivo();
   const [nuevoAbierto, setNuevoAbierto] = useState(false);
   // En pantallas chicas se ve una sola parte por vez: la lista, el chat o los datos del lead.
   const [vista, setVista] = useState<'lista' | 'chat' | 'info'>(params.get('lead') ? 'chat' : 'lista');
