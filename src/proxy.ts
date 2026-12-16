@@ -22,7 +22,7 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const logueado = Boolean(data?.claims);
   const { pathname } = request.nextUrl;
-  const esPublica = pathname.startsWith('/login') || pathname.startsWith('/restablecer') || pathname === '/privacidad';
+  const esPublica = pathname.startsWith('/login') || pathname.startsWith('/restablecer') || pathname === '/privacidad' || pathname === '/eliminar-datos';
 
   if (!logueado && !esPublica) {
     const url = request.nextUrl.clone();
