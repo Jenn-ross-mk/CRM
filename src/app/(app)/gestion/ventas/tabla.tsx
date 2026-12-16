@@ -30,7 +30,7 @@ export function TablaVentas({ ventas, nombres, sucursales, vendedores, modelos }
               <tr key={v.id} className="clickable" onClick={() => setAbiertaId(v.id)}>
                 <td className="venta-cliente">{v.cliente_nombre}</td>
                 <td>{v.vehiculo}</td>
-                <td>{nombres[v.vendedor_id] ?? '—'}</td>
+                <td>{(v.vendedor_id !== null && nombres[v.vendedor_id]) || '—'}</td>
                 <td><span className="pill">{nombreSuc(v.sucursal_id)}</span></td>
                 <td><span className="pill">{etiquetaSector(v.sector)}</span></td>
                 <td>{fechaLarga(v.fecha)}</td>
@@ -43,7 +43,7 @@ export function TablaVentas({ ventas, nombres, sucursales, vendedores, modelos }
       </div>
 
       <SlideOver abierto={!!abierta} titulo="Detalle de la venta" onCerrar={() => setAbiertaId(null)}>
-        {abierta && <DetalleVenta venta={abierta} vendedor={nombres[abierta.vendedor_id] ?? '—'} sucursal={nombreSuc(abierta.sucursal_id)} />}
+        {abierta && <DetalleVenta venta={abierta} vendedor={(abierta.vendedor_id !== null && nombres[abierta.vendedor_id]) || '—'} sucursal={nombreSuc(abierta.sucursal_id)} />}
       </SlideOver>
       <SlideOver abierto={nueva} titulo="Registrar venta" onCerrar={() => setNueva(false)}>
         <FormVenta vendedores={vendedores} sucursales={sucursales} modelos={modelos} onListo={() => setNueva(false)} />

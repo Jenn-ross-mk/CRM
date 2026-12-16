@@ -18,9 +18,6 @@ export default async function MensajesPage({ searchParams }: { searchParams: Pro
           { valor: String(usuario.id), etiqueta: `${usuario.nombre} (yo)` },
           ...vendedores.map((v) => ({ valor: String(v.id), etiqueta: `${v.nombre}${v.activo ? '' : ' (baja)'}` })),
         ]} />
-        <span className="pipe-filters-note">
-          Misma vista que la Bandeja del vendedor — acá se ven las conversaciones de {usuario.rol === 'supervisor' ? 'tus sucursales' : 'todos'}, no solo las propias.
-        </span>
       </div>
       <div className="dcard" style={{ padding: 0, overflow: 'hidden', flex: 1, minHeight: 520 }}>
         <Bandeja {...datos} />

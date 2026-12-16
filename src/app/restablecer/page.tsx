@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -47,7 +48,7 @@ export default function RestablecerPage() {
     <div className="app">
       <div className="login-screen">
         <div className="login-card">
-          <div className="login-logo">A</div>
+          <Image className="login-marca" src="/logo-akar-chevrolet.png" alt="Akar Automotores · Chevrolet" width={1000} height={206} priority />
           <h2>Nueva contraseña</h2>
           <p className="login-sub">Elegí una contraseña para tu cuenta</p>
           {listo ? (

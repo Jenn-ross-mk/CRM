@@ -15,7 +15,7 @@ export default async function RankingGestionPage({ searchParams }: { searchParam
         <span className="pipe-filters-note">Ranking completo de todas las sucursales — hacé clic en un vendedor para ver el detalle de sus ventas</span>
       </div>
       <ToggleSector valor={r.sector} />
-      <RankingVista filas={r.filas} etiqueta={r.etiqueta} ventas={r.ventas} rutaVentas="/gestion/ventas" />
+      <RankingVista sector={r.sector} filas={r.filas} etiqueta={r.etiqueta} ventas={r.ventas} rutaVentas="/gestion/ventas" />
     </div>
   );
 }

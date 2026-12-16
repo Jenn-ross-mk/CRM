@@ -48,7 +48,7 @@ export function ListaRanking({ filas, onClick }: { filas: FilaRanking[]; onClick
   );
 }
 
-/** Confeti al entrar al ranking (mismo efecto que el mockup). */
+/** Confeti: explota cada vez que se abre el ranking o se cambia de categoría (el padre lo vuelve a montar con otra key). */
 export function Confeti() {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -60,13 +60,20 @@ export function Confeti() {
     canvas.height = rect.height;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    const colores = ['#003366', '#3D6797', '#5A85B5', '#9FB4CC', '#C7D3E0', '#FFFFFF'];
-    const piezas = Array.from({ length: 140 }, () => ({
-      x: Math.random() * canvas.width, y: -20 - Math.random() * canvas.height * 0.5, w: 5 + Math.random() * 5, h: 8 + Math.random() * 6,
-      color: colores[Math.floor(Math.random() * colores.length)], vel: 2 + Math.random() * 3, deriva: (Math.random() - 0.5) * 1.6,
-      rot: Math.random() * 360, vrot: (Math.random() - 0.5) * 10, op: 1,
-    }));
-    const duracion = 2600;
+    const colores = ['#FF3B30', '#FF8A00', '#FDB022', '#12B76A', '#0BA5EC', '#2E90FA', '#7A5AF8', '#EE46BC', '#F63D68', '#15B79E', '#003366'];
+    const origenX = canvas.width / 2;
+    const origenY = Math.min(canvas.height, window.innerHeight) * 0.32;
+    const piezas = Array.from({ length: 260 }, () => {
+      const angulo = Math.random() * Math.PI * 2;
+      const fuerza = 6 + Math.random() * 13;
+      return {
+        x: origenX, y: origenY, w: 6 + Math.random() * 6, h: 9 + Math.random() * 8,
+        vx: Math.cos(angulo) * fuerza, vy: Math.sin(angulo) * fuerza - 6,
+        color: colores[Math.floor(Math.random() * colores.length)], redondo: Math.random() < 0.3,
+        rot: Math.random() * 360, vrot: (Math.random() - 0.5) * 16, op: 1,
+      };
+    });
+    const duracion = 3400;
     let inicio: number | null = null;
     let raf = 0;
     const frame = (ts: number) => {
@@ -74,10 +81,14 @@ export function Confeti() {
       const t = ts - inicio;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       for (const p of piezas) {
-        p.y += p.vel; p.x += p.deriva; p.rot += p.vrot;
+        p.vx *= 0.985; p.vy = p.vy * 0.985 + 0.32;
+        p.x += p.vx; p.y += p.vy; p.rot += p.vrot;
         if (t > duracion * 0.6) p.op = Math.max(0, 1 - (t - duracion * 0.6) / (duracion * 0.4));
         ctx.save(); ctx.globalAlpha = p.op; ctx.translate(p.x, p.y); ctx.rotate((p.rot * Math.PI) / 180);
-        ctx.fillStyle = p.color; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
+        ctx.fillStyle = p.color;
+        if (p.redondo) { ctx.beginPath(); ctx.arc(0, 0, p.w / 2, 0, Math.PI * 2); ctx.fill(); }
+        else ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
       }
       if (t < duracion) raf = requestAnimationFrame(frame); else ctx.clearRect(0, 0, canvas.width, canvas.height);
     };

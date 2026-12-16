@@ -171,7 +171,7 @@ export function PanelLeads(props: Props) {
                 <span className="ptag ptag-vendido">Vendido</span>
               </div>
               <div className="panel-item-sub">{v.vehiculo} · {fechaLarga(v.fecha)}</div>
-              {esGestion && <div className="panel-item-vend">{nombres[v.vendedor_id] ?? '—'}</div>}
+              {esGestion && <div className="panel-item-vend">{(v.vendedor_id !== null && nombres[v.vendedor_id]) || '—'}</div>}
             </div>
           )) : <Vacio>No hay ventas en este período.</Vacio>}
         </Bloque>
@@ -316,7 +316,7 @@ function DetalleVenta({ venta, nombres, sucursales, yo }: Props & { venta: Venta
       <Campo k="Vehículo" v={venta.vehiculo} />
       <Campo k="Fecha de venta" v={fechaLarga(venta.fecha)} />
       <Campo k="Sector" v={etiquetaSector(venta.sector)} />
-      <Campo k="Vendedor" v={nombres[venta.vendedor_id] ?? '—'} />
+      <Campo k="Vendedor" v={(venta.vendedor_id !== null && nombres[venta.vendedor_id]) || '—'} />
       <Campo k="Sucursal" v={venta.sucursal_id ? sucursales[venta.sucursal_id] ?? '—' : '—'} />
       <Campo k="Monto" v={venta.monto !== null ? `$ ${venta.monto.toLocaleString('es-AR')}` : '—'} />
       {(venta.datos_extra ?? []).map((c, i) => <Campo key={i} k={c.k} v={c.v} />)}

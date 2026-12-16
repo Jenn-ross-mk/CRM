@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { cambiarActivo, enviarRestablecerPassword, guardarUsuario } from '@/app/acciones/equipo';
+import { cambiarActivo, eliminarUsuario, enviarRestablecerPassword, guardarUsuario } from '@/app/acciones/equipo';
 import { ETIQUETA_ROL } from '@/components/navegacion';
 import { Avatar, SlideOver, Toast, useAccion } from '@/components/ui';
 import { ETIQUETA_SECTOR, SECTORES_VENTA, etiquetaSector } from '@/lib/constantes';
@@ -57,6 +57,7 @@ function FormUsuario({ usuario, aCargo, sucursales, yoId, onListo }: { usuario: 
   const guardar = useAccion();
   const reset = useAccion();
   const baja = useAccion();
+  const borrar = useAccion();
   const esNuevo = !usuario;
   const soyYo = usuario?.id === yoId;
   const activas = sucursales.filter((s) => s.activa || s.id === usuario?.sucursal_id);
@@ -133,6 +134,14 @@ function FormUsuario({ usuario, aCargo, sucursales, yoId, onListo }: { usuario: 
             }}>{usuario.activo ? 'Dar de baja' : 'Reactivar usuario'}</button>
           )}
           <Toast resultado={baja.resultado?.ok ? null : baja.resultado} />
+          {!soyYo && (
+            <button className="btn-danger-outline" disabled={borrar.pendiente} onClick={() => {
+              if (confirm(`¿Eliminar definitivamente a ${usuario.nombre}? Se borran su usuario y su acceso, y no se puede deshacer. Sus ventas, leads y demás registros quedan guardados sin vendedor, y sus leads abiertos pasan a asignación manual.`)) {
+                borrar.ejecutar(() => eliminarUsuario(usuario.id), (r) => r.ok && onListo());
+              }
+            }}>{borrar.pendiente ? 'Eliminando…' : 'Eliminar definitivamente'}</button>
+          )}
+          <Toast resultado={borrar.resultado?.ok ? null : borrar.resultado} />
         </div>
       )}
     </>

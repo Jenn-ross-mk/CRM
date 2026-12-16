@@ -10,8 +10,9 @@ import { Confeti, ListaRanking, Podio, type FilaRanking } from './ranking';
 import { SlideOver, Vacio } from './ui';
 
 /** Podio + lista completa. En gestión, clic en un vendedor abre el detalle de sus ventas del período. */
-export function RankingVista({ filas, etiqueta, ventas, rutaVentas }: {
+export function RankingVista({ filas, etiqueta, ventas, rutaVentas, sector }: {
   filas: FilaRanking[];
+  sector: string;
   etiqueta: string;
   ventas?: Venta[];
   rutaVentas?: string;
@@ -22,7 +23,7 @@ export function RankingVista({ filas, etiqueta, ventas, rutaVentas }: {
 
   return (
     <>
-      <Confeti />
+      <Confeti key={sector} />
       <div className="dcard" style={{ marginBottom: 18 }}><Podio filas={filas} onClick={onClick} /></div>
       <div className="dcard">
         <h3>Todo el equipo</h3>
