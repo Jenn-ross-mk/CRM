@@ -158,3 +158,13 @@ Errores del bot viejo que hay que evitar (detalle en la conversación original):
 - Workflow 04. registrar_leads: Gatillo (lead_id, datos) → preparar_datos (04_preparar_datos.js) → actualizar_ficha (Postgres `bot_actualizar_ficha($1::bigint, $2::jsonb)`, On Error Continue) → armar_respuesta (04_armar_respuesta.js). Publicado V1, conectado al AI Agent como herramienta registrar_leads. Prompt con regla 18. Prueba OK: la ficha del CRM se completó.
 - CRM (PR #6 y #7): Mensajes con pestañas Mías / Sin asignar / No leídos; datos del lead contraíbles.
 - Siguiente: optimizacion_constante (02, Baserow tabla 22).
+
+## Actualización 16/12: el bot V1 corre en el n8n propio (akar-n8n)
+- Motivo: la prueba de n8n Cloud (botakar) llegó a 50/50 ejecuciones. El bot V1 de botakar quedó **apagado**.
+- En akar-n8n.concesionariaakar.shop (n8n 2.8.3) están, encendidos: "V1 · bot V1", "V1 · 02. optimizacion_constante", "V1 · 04. registrar_leads", "V1 · 05. Buscar_vehiculos_baserow", "V1 · 08. Derivar_a_humano", "V1 · 10. info_general". "V1 · Herramienta Meta" apagado (se ejecuta a mano). Los 29 flujos del bot viejo no se tocaron.
+- Copiados por la API con `bot/herramientas/migracion_n8n_viejo.py`; las herramientas del agente apuntan a las copias "V1 · ".
+- Versiones de nodos bajadas a lo que entiende 2.8.3 (httpRequest 4.4, postgres 2.6, baserow 1, set 3.4, scheduleTrigger 1.3, executeWorkflowTrigger 1.1, chatTrigger 1.4, memoryPostgresChat 1.3, openAi 2.1). Se revisó en el código de cada nodo que en lo que usa el bot el comportamiento es el mismo.
+- Credenciales, todas nuevas y solo del V1: "V1 · CRM prueba" (Postgres), "V1 · Supabase", "V1 · WhatsApp bot V1" (token permanente nuevo de "bot n8n"), "V1 · WhatsApp OAuth", "V1 · Baserow", "V1 · OpenAI". Se reasignan con `bot/herramientas/migracion_credenciales.py`.
+- Se cambió la contraseña de la base de Supabase: la credencial "CRM prueba" de botakar ya no conecta.
+- Probado desde el celular: responde. Se borraron las conversaciones de prueba.
+- Pendiente: confirmar la Parte 19 (bandeja en vivo) en Supabase; enviar por WhatsApp los seguimientos y los mensajes de vendedores; nunca usar Execute en "V1 · bot V1" (borra el webhook de Meta; se arregla apagando y encendiendo).
