@@ -770,6 +770,14 @@ body{letter-spacing:-.015em;
 .composer-plantilla{align-items:center;flex-wrap:wrap;}
 .composer-aviso{flex:1;min-width:200px;font-size:12px;color:var(--slate);line-height:1.4;}
 .seg-alert-row{flex-wrap:wrap;}
+/* Adjuntar archivos en el chat */
+.composer-con-adjunto{flex-wrap:wrap;align-items:center;}
+.composer-adjunto{flex-basis:100%;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--slate);}
+.composer-adjunto svg{width:15px;height:15px;flex:none;}
+.composer-adjunto span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
+.composer-clip{border:none;background:none;color:var(--slate);cursor:pointer;padding:6px;display:flex;align-items:center;}
+.composer-clip svg{width:19px;height:19px;}
+.composer-clip:hover{color:var(--navy-800);}
 .composer-input:focus,.fld input:focus,.fld select:focus,.note-input:focus,.extra-add-form input:focus{outline:2px solid var(--navy-200);background:#fff;}
 
 /* Pestañas */

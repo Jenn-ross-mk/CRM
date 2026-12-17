@@ -3,12 +3,12 @@
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from 'react';
-import { enviarMensaje, marcarLeido, reabrirLead, usarPlantilla } from '@/app/acciones/leads';
-import { ETIQUETA_CANAL, ETIQUETA_ESTADO_LEAD, dentroDeVentanaWhatsapp, etiquetaMotivoCierre, etiquetaSector } from '@/lib/constantes';
+import { enviarArchivo, enviarMensaje, marcarLeido, reabrirLead, usarPlantilla } from '@/app/acciones/leads';
+import { ADJUNTOS, ETIQUETA_CANAL, ETIQUETA_ESTADO_LEAD, dentroDeVentanaWhatsapp, etiquetaMotivoCierre, etiquetaSector, tipoAdjunto } from '@/lib/constantes';
 import type { DetalleLead } from '@/lib/datos';
 import { fechaCorta, horaBandeja, horaLocal } from '@/lib/fechas';
 import { crearClienteNavegador } from '@/lib/supabase/client';
-import type { EtapaPipeline, Etiqueta, LeadBandeja, Mensaje, Sucursal, Usuario } from '@/lib/tipos';
+import type { EtapaPipeline, Etiqueta, LeadBandeja, Mensaje, Resultado, Sucursal, Usuario } from '@/lib/tipos';
 import { Iconos } from '../iconos';
 import { FormCerrarLead } from '../cerrar-lead';
 import { Avatar, Toast, useAccion } from '../ui';
@@ -197,6 +197,8 @@ function Conversacion({ detalle, modo, yo, porId, sucursal, onVolver, onInfo, on
 }) {
   const { lead, mensajes } = detalle;
   const [texto, setTexto] = useState('');
+  const [archivo, setArchivo] = useState<File | null>(null);
+  const elegirArchivo = useRef<HTMLInputElement>(null);
   const [cerrando, setCerrando] = useState(false);
   const { pendiente, resultado, ejecutar } = useAccion();
   const reabrir = useAccion();
@@ -210,6 +212,11 @@ function Conversacion({ detalle, modo, yo, porId, sucursal, onVolver, onInfo, on
 
   const enviar = () => {
     const t = texto;
+    if (archivo) {
+      const a = archivo;
+      ejecutar(() => subirYEnviarArchivo(lead.id, a, t), (r) => { if (r.ok) { setTexto(''); setArchivo(null); } });
+      return;
+    }
     if (!t.trim()) return;
     ejecutar(() => enviarMensaje(lead.id, t), (r) => r.ok && setTexto(''));
   };
@@ -272,13 +279,37 @@ function Conversacion({ detalle, modo, yo, porId, sucursal, onVolver, onInfo, on
           <Toast resultado={plantilla.resultado?.ok ? null : plantilla.resultado} />
         </div>
       ) : (
-        <form className="composer" onSubmit={(e) => { e.preventDefault(); enviar(); }}>
-          <input className="composer-input" placeholder="Escribir un mensaje…" value={texto} onChange={(e) => setTexto(e.target.value)} aria-label="Mensaje" />
-          <button className="send-btn" disabled={pendiente || !texto.trim()}>{pendiente ? 'Enviando…' : 'Enviar'}</button>
+        <form className="composer composer-con-adjunto" onSubmit={(e) => { e.preventDefault(); enviar(); }}>
+          {archivo && (
+            <div className="composer-adjunto">
+              {Iconos.clip}<span>{archivo.name} · {(archivo.size / 1048576).toFixed(1)} MB</span>
+              <button type="button" className="btn-link" onClick={() => setArchivo(null)} aria-label="Quitar archivo">Quitar</button>
+            </div>
+          )}
+          <button type="button" className="composer-clip" title="Adjuntar foto o documento" aria-label="Adjuntar archivo"
+            disabled={pendiente} onClick={() => elegirArchivo.current?.click()}>{Iconos.clip}</button>
+          <input ref={elegirArchivo} type="file" hidden accept={[...ADJUNTOS.imagen.tipos, ...ADJUNTOS.documento.tipos].join(',')}
+            onChange={(e) => { setArchivo(e.target.files?.[0] ?? null); e.target.value = ''; }} />
+          <input className="composer-input" placeholder={archivo ? 'Agregá un texto (opcional)…' : 'Escribir un mensaje…'} value={texto}
+            onChange={(e) => setTexto(e.target.value)} aria-label="Mensaje" />
+          <button className="send-btn" disabled={pendiente || (!archivo && !texto.trim())}>{pendiente ? 'Enviando…' : 'Enviar'}</button>
         </form>
       )}
     </div>
   );
+}
+
+/** Sube el archivo a la carpeta privada del lead (crm/<lead>/) y lo manda por WhatsApp con el texto como pie. */
+async function subirYEnviarArchivo(leadId: number, archivo: File, pie: string): Promise<Resultado> {
+  const tipo = tipoAdjunto(archivo.type);
+  if (!tipo) return { ok: false, error: 'Ese tipo de archivo no se puede mandar por WhatsApp. Usá una foto (JPG o PNG) o un documento (PDF, Word, Excel).' };
+  const maxMb = ADJUNTOS[tipo].maxMb;
+  if (archivo.size > maxMb * 1048576) return { ok: false, error: `El archivo pesa más de ${maxMb} MB, el máximo de WhatsApp para ${tipo === 'imagen' ? 'fotos' : 'documentos'}.` };
+  const nombre = archivo.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.-]+/g, '_').slice(-80) || 'archivo';
+  const ruta = `crm/${leadId}/${Date.now()}-${nombre}`;
+  const { error: e } = await crearClienteNavegador().storage.from('mensajes').upload(ruta, archivo, { contentType: archivo.type });
+  if (e) return { ok: false, error: `No se pudo subir el archivo: ${e.message}` };
+  return enviarArchivo(leadId, ruta, archivo.type, pie);
 }
 
 /**

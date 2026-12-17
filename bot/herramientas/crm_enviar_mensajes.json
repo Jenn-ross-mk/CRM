@@ -63,7 +63,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Arma el envío a WhatsApp de cada mensaje que escribió un vendedor en el CRM.\n// Sale desde el número real de Akar (+54 9 280 503-7602).\nconst NUMERO_ID = '1449359114936680';\n// Plantilla aprobada en Meta para escribir pasadas 24 horas del último mensaje del cliente.\n// Su texto tiene que ser idéntico a PLANTILLA_SEGUIMIENTO del CRM.\nconst PLANTILLA = { name: 'seguimiento_akar', language: { code: 'es_AR' } };\n\nreturn $input.all()\n  .filter((i) => i.json.mensaje_id && i.json.para)\n  .map((i) => {\n    const m = i.json;\n    const cuerpo = m.tipo === 'plantilla'\n      ? { type: 'template', template: PLANTILLA }\n      : { type: 'text', text: { body: m.contenido, preview_url: true } };\n    return { json: {\n      mensaje_id: m.mensaje_id,\n      url: `https://graph.facebook.com/v25.0/${NUMERO_ID}/messages`,\n      cuerpo: { messaging_product: 'whatsapp', recipient_type: 'individual', to: m.para, ...cuerpo },\n    } };\n  });\n"
+        "jsCode": "// Ordena los mensajes que escribió un vendedor en el CRM para mandarlos de a uno.\nreturn $input.all()\n  .filter((i) => i.json.mensaje_id && i.json.para)\n  .map((i) => ({ json: {\n    mensaje_id: i.json.mensaje_id,\n    tipo: i.json.tipo,\n    contenido: i.json.contenido,\n    media_url: i.json.media_url,\n    para: i.json.para,\n  } }));\n"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -101,8 +101,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        960,
-        180
+        1620,
+        100
       ],
       "id": "ff85638c-15db-41e0-a51c-de7ae5039031",
       "name": "Enviar a WhatsApp",
@@ -125,8 +125,8 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1200,
-        180
+        1840,
+        100
       ],
       "id": "a784e157-b859-4a95-9280-6152aeb15f5e",
       "name": "Marcar envío",
@@ -137,6 +137,81 @@
         }
       },
       "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6bab04d5-bd7b-4c24-8c94-d752fd60e753",
+              "leftValue": "={{ $json.media_url }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        960,
+        100
+      ],
+      "id": "9c7cc6fc-b1d1-4c02-8c53-e6b322b10e9a",
+      "name": "¿Tiene archivo?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://smoadkhizrrfkokxptex.supabase.co/storage/v1/object/sign/mensajes/{{ $json.media_url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"expiresIn\": 3600}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1180,
+        20
+      ],
+      "id": "e40cd076-537c-455f-b2a1-e1ae00726016",
+      "name": "Enlace del archivo",
+      "credentials": {
+        "supabaseApi": {
+          "id": "yGuTeAQRaWeKYqvR",
+          "name": "V1 · Supabase"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Arma el envío a WhatsApp. Sale desde el número real de Akar (+54 9 280 503-7602).\nconst NUMERO_ID = '1449359114936680';\n// Plantilla aprobada en Meta para escribir pasadas 24 horas del último mensaje del cliente.\n// Su texto tiene que ser idéntico a PLANTILLA_SEGUIMIENTO del CRM.\nconst PLANTILLA = { name: 'seguimiento_akar', language: { code: 'es_AR' } };\n\nconst m = $('Enviar de a uno').item.json;\n// Los archivos están en la carpeta privada de Supabase: Meta los descarga con un enlace firmado que vence en 1 hora.\nconst enlace = $json.signedURL ? 'https://smoadkhizrrfkokxptex.supabase.co/storage/v1' + $json.signedURL : null;\nconst pie = m.contenido ? { caption: m.contenido } : {};\n\nlet contenido;\nif (m.tipo === 'plantilla') {\n  contenido = { type: 'template', template: PLANTILLA };\n} else if (m.tipo === 'imagen') {\n  contenido = { type: 'image', image: { link: enlace, ...pie } };\n} else if (m.tipo === 'documento') {\n  // El archivo se guarda como \"<fecha>-<nombre>\": al cliente le llega con su nombre original.\n  const nombre = String(m.media_url || '').split('/').pop().replace(/^\\d+-/, '') || 'archivo';\n  contenido = { type: 'document', document: { link: enlace, filename: nombre, ...pie } };\n} else {\n  contenido = { type: 'text', text: { body: m.contenido, preview_url: true } };\n}\n\nreturn { json: {\n  url: `https://graph.facebook.com/v25.0/${NUMERO_ID}/messages`,\n  cuerpo: { messaging_product: 'whatsapp', recipient_type: 'individual', to: m.para, ...contenido },\n} };\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1400,
+        100
+      ],
+      "id": "f65ed4ea-7c06-4887-b444-43e64ba9312c",
+      "name": "Armar mensaje"
     }
   ],
   "connections": {
@@ -189,7 +264,7 @@
         [],
         [
           {
-            "node": "Enviar a WhatsApp",
+            "node": "¿Tiene archivo?",
             "type": "main",
             "index": 0
           }
@@ -212,6 +287,46 @@
         [
           {
             "node": "Enviar de a uno",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Tiene archivo?": {
+      "main": [
+        [
+          {
+            "node": "Enlace del archivo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Armar mensaje",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enlace del archivo": {
+      "main": [
+        [
+          {
+            "node": "Armar mensaje",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar mensaje": {
+      "main": [
+        [
+          {
+            "node": "Enviar a WhatsApp",
             "type": "main",
             "index": 0
           }

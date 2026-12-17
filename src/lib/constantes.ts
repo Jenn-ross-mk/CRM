@@ -117,6 +117,23 @@ export const VENTANA_WHATSAPP_MS = 24 * 60 * 60 * 1000;
 export const dentroDeVentanaWhatsapp = (ultimaInteraccion: string | null) =>
   !!ultimaInteraccion && Date.now() - Date.parse(ultimaInteraccion) < VENTANA_WHATSAPP_MS;
 
+/** Archivos que se pueden adjuntar desde el chat (los límites son los de WhatsApp, más chicos para los documentos). */
+export const ADJUNTOS = {
+  imagen: { tipos: ['image/jpeg', 'image/png'], maxMb: 5 },
+  documento: {
+    tipos: [
+      'application/pdf', 'text/plain',
+      'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    ],
+    maxMb: 16,
+  },
+} as const;
+export const tipoAdjunto = (mime: string): 'imagen' | 'documento' | null =>
+  (ADJUNTOS.imagen.tipos as readonly string[]).includes(mime) ? 'imagen'
+    : (ADJUNTOS.documento.tipos as readonly string[]).includes(mime) ? 'documento' : null;
+
 /** Webhook de n8n ("V1 · Enviar mensajes del CRM") que manda a WhatsApp los mensajes del vendedor. Solo recibe el id del mensaje. */
 export const WEBHOOK_ENVIO_N8N = 'https://akar-webhookn8n.concesionariaakar.shop/webhook/bb156182-caa5-4f1f-837d-62628c743b99';
 

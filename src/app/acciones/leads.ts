@@ -2,7 +2,7 @@
 
 import { refresh } from 'next/cache';
 import { contexto, error, ok, texto } from '@/lib/acciones';
-import { CANALES_MANUALES, ETIQUETA_CANAL, FORMAS_PAGO, MOTIVOS_CIERRE, PLANTILLA_SEGUIMIENTO, SECTORES_VENTA, WEBHOOK_ENVIO_N8N, dentroDeVentanaWhatsapp, etiquetaMotivoCierre } from '@/lib/constantes';
+import { CANALES_MANUALES, ETIQUETA_CANAL, FORMAS_PAGO, MOTIVOS_CIERRE, PLANTILLA_SEGUIMIENTO, SECTORES_VENTA, WEBHOOK_ENVIO_N8N, dentroDeVentanaWhatsapp, etiquetaMotivoCierre, tipoAdjunto } from '@/lib/constantes';
 import { crearClienteAdmin } from '@/lib/supabase/server';
 import type { Canal, EtapaPipeline, Lead, MotivoCierre, Prioridad, Resultado, Sector } from '@/lib/tipos';
 
@@ -17,7 +17,7 @@ async function etapasDelSector(supabase: Supabase, sector: Sector | null): Promi
 type DatosEnvio = { canal: Canal; telefono: string | null; ultima_interaccion: string | null; sector: Sector | null; etapa_id: number | null };
 
 /** Guarda un mensaje del vendedor como pendiente y le avisa a n8n para que lo mande a WhatsApp en el momento. */
-async function guardarYEnviar(supabase: Supabase, usuarioId: number, leadId: number, datos: DatosEnvio, tipo: 'texto' | 'plantilla', contenido: string): Promise<Resultado> {
+async function guardarYEnviar(supabase: Supabase, usuarioId: number, leadId: number, datos: DatosEnvio, tipo: 'texto' | 'plantilla' | 'imagen' | 'documento', contenido: string | null, mediaUrl: string | null = null): Promise<Resultado> {
   const { data: mensaje, error: e } = await supabase.from('mensajes').insert({
     lead_id: leadId,
     direccion: 'saliente',
@@ -25,6 +25,7 @@ async function guardarYEnviar(supabase: Supabase, usuarioId: number, leadId: num
     autor_usuario_id: usuarioId,
     tipo,
     contenido,
+    media_url: mediaUrl,
     estado_envio: 'pendiente',
   }).select('id').single<{ id: number }>();
   if (e || !mensaje) return error(e ?? 'No se pudo guardar el mensaje.');
@@ -69,6 +70,23 @@ export async function enviarMensaje(leadId: number, cuerpo: string): Promise<Res
     return error('Pasaron más de 24 horas desde el último mensaje del cliente. WhatsApp solo deja escribirle con la plantilla de seguimiento.');
   }
   return guardarYEnviar(supabase, usuario.id, leadId, datos, 'texto', contenido);
+}
+
+/**
+ * Archivo adjunto (foto o documento) que el navegador ya subió a crm/<lead>/ en la carpeta "mensajes".
+ * Igual que el texto, solo dentro de las 24 horas del último mensaje del cliente. El texto opcional va como pie.
+ */
+export async function enviarArchivo(leadId: number, ruta: string, mime: string, pie: string): Promise<Resultado> {
+  const tipo = tipoAdjunto(mime);
+  if (!tipo) return error('Ese tipo de archivo no se puede mandar por WhatsApp. Usá una foto (JPG o PNG) o un documento (PDF, Word, Excel).');
+  if (!ruta.startsWith(`crm/${leadId}/`)) return error('El archivo no corresponde a esta conversación.');
+  const { supabase, usuario } = await contexto();
+  const datos = await datosEnvio(supabase, leadId);
+  if (!datos) return error('No se encontró el lead.');
+  if (datos.canal !== 'whatsapp' || !dentroDeVentanaWhatsapp(datos.ultima_interaccion)) {
+    return error('Por WhatsApp solo se pueden mandar archivos dentro de las 24 horas del último mensaje del cliente.');
+  }
+  return guardarYEnviar(supabase, usuario.id, leadId, datos, tipo, pie.trim() || null, ruta);
 }
 
 /** Plantilla de seguimiento aprobada en Meta: se puede mandar en cualquier momento a un cliente con celular. */
