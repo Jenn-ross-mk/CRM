@@ -14,7 +14,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://graph.facebook.com/v25.0/1116166594796591/subscribed_apps",
+        "url": "https://graph.facebook.com/v25.0/2024088231900423/subscribed_apps",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "whatsAppApi",
         "options": {}
@@ -26,11 +26,11 @@
         0
       ],
       "id": "d3a4b5c6-3333-4c4d-9e5f-000000000002",
-      "name": "Suscribir cuenta de prueba a la app"
+      "name": "Suscribir cuenta Akar Automotores a la app"
     },
     {
       "parameters": {
-        "url": "https://graph.facebook.com/v25.0/1116166594796591/subscribed_apps",
+        "url": "https://graph.facebook.com/v25.0/2024088231900423/subscribed_apps",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "whatsAppApi",
         "options": {}
@@ -50,14 +50,14 @@
       "main": [
         [
           {
-            "node": "Suscribir cuenta de prueba a la app",
+            "node": "Suscribir cuenta Akar Automotores a la app",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Suscribir cuenta de prueba a la app": {
+    "Suscribir cuenta Akar Automotores a la app": {
       "main": [
         [
           {

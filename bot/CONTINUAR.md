@@ -172,3 +172,8 @@ Errores del bot viejo que hay que evitar (detalle en la conversación original):
 ## 16/12 · Borrar usuarios y correo de recuperación
 - `supabase/migrations/20261216000000_parte20_borrar_usuarios.sql` (Parte 20): borrado definitivo de usuarios desde Gestión → Vendedores ("Eliminar definitivamente"). Decisión de la usuaria: lo que estaba a su nombre queda guardado **sin vendedor**; sus leads abiertos pasan a asignación manual; sus alertas, notificaciones, horarios y sucursales a cargo se borran con él. Las ventas sin vendedor no suman en el ranking (no hay a quién). Prueba: `supabase/tests/parte20_borrar_usuarios_test.sql` (13 OK en Postgres 16 local). **Pendiente de ejecutar en Supabase.**
 - Login: si el correo de recuperación no sale, ahora se muestra el motivo (antes decía siempre "te enviamos un enlace").
+
+## 17/12 · Bot V1 pasa al número real +54 9 280 503-7602
+- Cuenta de WhatsApp "Akar Automotores" (WABA 2024088231900423), número con identificador 1449359114936680. La app Bot Akar V1 está suscripta a esa cuenta y el usuario del sistema "bot n8n" tiene acceso a ella. El bot viejo usa otro número (1114935751693664) y no se tocó.
+- "V1 · bot V1" → nodo "Armar envíos": responde desde el número que recibió el mensaje (`metadata.phone_number_id` del WhatsApp Trigger), ya no desde el número de prueba fijo.
+- "V1 · Herramienta Meta" apunta a la cuenta Akar Automotores (2024088231900423).
