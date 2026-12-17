@@ -8,7 +8,7 @@ import { ADJUNTOS, ETIQUETA_CANAL, colorEtiqueta, ETIQUETA_ESTADO_LEAD, dentroDe
 import type { DetalleLead } from '@/lib/datos';
 import { fechaCorta, horaBandeja, horaLocal } from '@/lib/fechas';
 import { crearClienteNavegador } from '@/lib/supabase/client';
-import type { EntradaHistorial, EtapaPipeline, Etiqueta, LeadBandeja, LeadEnLista, Mensaje, Nota, Resultado, Sucursal, Usuario } from '@/lib/tipos';
+import type { EntradaHistorial, EtapaPipeline, Etiqueta, LeadEnLista, Mensaje, Nota, Resultado, Sucursal, Usuario } from '@/lib/tipos';
 import { Iconos } from '../iconos';
 import { FormCerrarLead } from '../cerrar-lead';
 import { Avatar, Toast, useAccion } from '../ui';
@@ -33,7 +33,7 @@ export interface PropsBandeja {
   filtroVendedor?: React.ReactNode;
 }
 
-const snippet = (l: LeadBandeja) => {
+const snippet = (l: LeadEnLista) => {
   const autor = l.ultimo_autor_tipo === 'vendedor' ? 'Vos: ' : l.ultimo_autor_tipo === 'bot' ? 'Bot: ' : '';
   const texto = l.ultimo_texto || (l.ultimo_tipo && l.ultimo_tipo !== 'texto' ? `[${l.ultimo_tipo}]` : null);
   return texto ? `${autor}${texto}` : 'Sin mensajes';

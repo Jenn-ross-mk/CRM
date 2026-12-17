@@ -105,10 +105,12 @@ export interface LeadBandeja extends Lead {
   ultimo_tipo: string | null;
   ultima_direccion: 'entrante' | 'saliente' | null;
   ultimo_autor_tipo: AutorTipo | null;
+  /** Quién escribió el último mensaje, si fue un vendedor (para mostrar "Vos:" solo cuando fue uno mismo). */
+  ultimo_autor_usuario_id: number | null;
 }
 
 /** Lead de la lista de la bandeja, con los ids de sus etiquetas (para mostrarlas y filtrar). */
-export interface LeadEnLista extends LeadBandeja {
+export interface LeadEnLista extends Pick<LeadBandeja, 'id' | 'nombre' | 'canal' | 'prioridad' | 'vendedor_id' | 'modo' | 'leido' | 'ultimo_mensaje_en' | 'ultimo_texto' | 'ultimo_tipo' | 'ultimo_autor_tipo' | 'ultimo_autor_usuario_id'> {
   etiqueta_ids: number[];
 }
 
