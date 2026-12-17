@@ -12,6 +12,6 @@ export function calcularRanking(ventas: Venta[], usuarios: Usuario[], sucursales
   }
   return usuarios
     .filter((u) => u.rol === 'vendedor' && u.sector === sector && (u.activo || conteo.has(u.id)) && (!sucursalId || u.sucursal_id === sucursalId))
-    .map((u) => ({ id: u.id, nombre: u.nombre, sucursal: u.sucursal_id ? nombreSuc.get(u.sucursal_id) ?? '—' : '—', ventas: conteo.get(u.id) ?? 0 }))
+    .map((u) => ({ id: u.id, nombre: u.nombre, sucursal: u.sucursal_id ? nombreSuc.get(u.sucursal_id) ?? '—' : '—', ventas: conteo.get(u.id) ?? 0, foto: u.foto_url }))
     .sort((a, b) => b.ventas - a.ventas || a.nombre.localeCompare(b.nombre));
 }

@@ -10,18 +10,16 @@ export default async function MensajesPage({ searchParams }: { searchParams: Pro
   const datos = await cargarBandeja('gestion', sesion, params);
   const vendedores = datos.usuarios.filter((u) => u.rol === 'vendedor' && (usuario.rol === 'admin' || (u.sucursal_id !== null && misSucursales.includes(u.sucursal_id))));
 
+  // El selector de vendedor va dentro de la columna de conversaciones (así el chat ocupa toda la pantalla).
   return (
-    <div className="dash" style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-      <div className="pipe-filters">
-        <FiltroSelect param="v" valor={params.v ?? ''} limpiar={['lead', 'f']} opciones={[
-          { valor: '', etiqueta: 'Todos los vendedores (por pestañas)' },
+    <div className="page">
+      <Bandeja {...datos} filtroVendedor={
+        <FiltroSelect param="v" valor={params.v ?? ''} limpiar={['lead', 'f']} className="inbox-etiqueta" aria-label="Vendedor" opciones={[
+          { valor: '', etiqueta: 'Vendedor: todos' },
           { valor: String(usuario.id), etiqueta: `${usuario.nombre} (yo)` },
           ...vendedores.map((v) => ({ valor: String(v.id), etiqueta: `${v.nombre}${v.activo ? '' : ' (baja)'}` })),
         ]} />
-      </div>
-      <div className="dcard" style={{ padding: 0, overflow: 'hidden', flex: 1, minHeight: 520 }}>
-        <Bandeja {...datos} />
-      </div>
+      } />
     </div>
   );
 }

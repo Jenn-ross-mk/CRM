@@ -13,6 +13,8 @@ export interface DetalleLead {
   turnos: Turno[];
   etiquetas: Etiqueta[];
   venta: Venta | null;
+  /** Asignaciones del lead (del bot, automáticas o manuales): se muestran como registro dentro del chat. */
+  asignaciones: EntradaHistorial[];
 }
 
 export async function listarUsuarios(): Promise<Usuario[]> {
@@ -70,7 +72,7 @@ export async function listarBandeja(filtros: { vendedorId?: number | null; sinAs
 export async function detalleLead(id: number): Promise<DetalleLead | null> {
   const supabase = await crearClienteServidor();
   // Todo en paralelo: si el lead no es visible (RLS), las demás consultas vuelven vacías.
-  const [{ data: lead }, mensajes, notas, alertas, turnos, etiquetas, venta] = await Promise.all([
+  const [{ data: lead }, mensajes, notas, alertas, turnos, etiquetas, venta, asignaciones] = await Promise.all([
     supabase.from('bandeja').select('*').eq('id', id).maybeSingle<LeadBandeja>(),
     supabase.from('mensajes').select('*').eq('lead_id', id).order('creado_en').order('id'),
     supabase.from('notas').select('*').eq('lead_id', id).order('creado_en'),
@@ -78,10 +80,12 @@ export async function detalleLead(id: number): Promise<DetalleLead | null> {
     supabase.from('turnos').select('*').eq('lead_id', id).in('estado', ['pendiente', 'aprobado']).order('fecha_hora'),
     supabase.from('lead_etiquetas').select('etiquetas(*)').eq('lead_id', id).order('creado_en'),
     supabase.from('ventas').select('*').eq('lead_id', id).limit(1).maybeSingle(),
+    supabase.from('lead_historial').select('*').eq('lead_id', id).eq('tipo', 'asignacion').order('creado_en'),
   ]);
   if (!lead) return null;
   return {
     lead,
+    asignaciones: (asignaciones.data ?? []) as EntradaHistorial[],
     mensajes: (mensajes.data ?? []) as Mensaje[],
     notas: (notas.data ?? []) as Nota[],
     alertas: (alertas.data ?? []) as Alerta[],

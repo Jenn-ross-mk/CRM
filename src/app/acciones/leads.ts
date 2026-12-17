@@ -137,6 +137,17 @@ export async function agregarEtiqueta(leadId: number, nombre: string): Promise<R
   return ok();
 }
 
+/** Agrega al lead varias etiquetas ya existentes (las que se marcaron en la lista y se confirmaron). */
+export async function agregarEtiquetas(leadId: number, etiquetaIds: number[]): Promise<Resultado> {
+  const ids = [...new Set(etiquetaIds.filter((id) => Number.isInteger(id) && id > 0))];
+  if (!ids.length) return error('Elegí al menos una etiqueta.');
+  const { supabase } = await contexto();
+  const { error: e } = await supabase.from('lead_etiquetas').upsert(ids.map((id) => ({ lead_id: leadId, etiqueta_id: id })), { onConflict: 'lead_id,etiqueta_id', ignoreDuplicates: true });
+  if (e) return error(e);
+  refresh();
+  return ok();
+}
+
 export async function quitarEtiqueta(leadId: number, etiquetaId: number): Promise<Resultado> {
   const { supabase } = await contexto();
   const { error: e } = await supabase.from('lead_etiquetas').delete().eq('lead_id', leadId).eq('etiqueta_id', etiquetaId);

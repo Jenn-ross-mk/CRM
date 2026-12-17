@@ -1,13 +1,14 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { Vacio } from './ui';
+import { Avatar, Vacio } from './ui';
 
 export interface FilaRanking {
   id: number;
   nombre: string;
   sucursal: string;
   ventas: number;
+  foto: string | null;
 }
 
 /** Podio (2º - 1º - 3º) como en el mockup. */
@@ -16,7 +17,10 @@ export function Podio({ filas, onClick }: { filas: FilaRanking[]; onClick?: (f: 
   const card = (f: FilaRanking | undefined, pos: number) =>
     f && (
       <div key={pos} className={`pod-card pod-${pos}`} style={onClick ? { cursor: 'pointer' } : undefined} onClick={() => onClick?.(f)}>
-        <div className="pod-medal">{pos}</div>
+        <div className="pod-foto">
+          <Avatar nombre={f.nombre} foto={f.foto} />
+          <span className="pod-medal">{pos}</span>
+        </div>
         <div className="pod-name">{f.nombre}</div>
         <div className="pod-count">{f.ventas}</div>
         <div className="pod-sub">ventas</div>
@@ -38,6 +42,7 @@ export function ListaRanking({ filas, onClick }: { filas: FilaRanking[]; onClick
       {resto.map((f, i) => (
         <div key={f.id} className={`rank-list-row${onClick ? ' clickable' : ''}`} onClick={() => onClick?.(f)}>
           <div className="rl-num">{i + 4}</div>
+          <Avatar mini nombre={f.nombre} foto={f.foto} />
           <div className="rl-name">{f.nombre}</div>
           <div className="rl-sucursal">{f.sucursal}</div>
           <div className="rl-bar-bg"><div className="rl-bar-fill" style={{ width: `${Math.round((f.ventas / max) * 100)}%` }} /></div>
@@ -60,7 +65,7 @@ export function Confeti() {
     canvas.height = rect.height;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    const colores = ['#FF3B30', '#FF8A00', '#FDB022', '#12B76A', '#0BA5EC', '#2E90FA', '#7A5AF8', '#EE46BC', '#F63D68', '#15B79E', '#003366'];
+    const colores = ['#FF2D2D', '#FF8A00', '#FFC107', '#00C853', '#00A6FF', '#2E90FA', '#8B2CFF', '#EE46BC', '#F63D68', '#15B79E', '#003366'];
     const origenX = canvas.width / 2;
     const origenY = Math.min(canvas.height, window.innerHeight) * 0.32;
     const piezas = Array.from({ length: 260 }, () => {
