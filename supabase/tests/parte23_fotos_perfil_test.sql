@@ -47,7 +47,7 @@ do $$ declare yo bigint; otro bigint; u text; begin
     perform public.cambiar_mi_foto('https://malicioso.com/storage/v1/object/public/perfiles/' || yo || '/1.jpg');
     insert into r values (5, false, 'aceptó otro sitio');
   exception when others then insert into r values (5, true, 'rechaza otro sitio'); end;
-  insert into r values (6, (select foto_url is null from public.usuarios where id = otro), 'no cambia la foto del otro');
+  insert into r values (6, (select foto_url is null from public.equipo where id = otro), 'no cambia la foto del otro');
   perform public.cambiar_mi_foto(null);
   insert into r values (7, (select foto_url is null from public.usuarios where id = yo), 'quita su foto');
 end $$;
