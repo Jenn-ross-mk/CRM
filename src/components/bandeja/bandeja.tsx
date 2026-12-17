@@ -64,6 +64,7 @@ export function Bandeja(props: PropsBandeja) {
   const etiquetaPorId = useMemo(() => new Map(etiquetas.map((e) => [e.id, e])), [etiquetas]);
   // Con una etiqueta elegida, las pestañas y sus números cuentan solo las conversaciones que la tienen.
   const etiquetaId = etiquetaDesdeUrl(params.get('e'));
+  const etiquetaFiltro = etiquetaId ? etiquetaPorId.get(etiquetaId) ?? null : null;
   const leads = props.leads.filter((l) => pasaEtiqueta(l, etiquetaId));
   const noLeidos = leads.filter((l) => !l.leido).length;
   const lista = leads.filter((l) => pasaFiltro(l, filtro, yo.id));
@@ -150,6 +151,13 @@ export function Bandeja(props: PropsBandeja) {
             {etiquetas.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
           </select>
         </div>
+        {etiquetaFiltro && (
+          // Con una etiqueta elegida se ven solo esas conversaciones: se avisa siempre y se puede quitar con un clic.
+          <div className="inbox-filtro-activo" role="status">
+            <span>Solo con la etiqueta <b>{etiquetaFiltro.nombre}</b> · {leads.length} de {props.leads.length}</span>
+            <button type="button" className="btn-link" onClick={() => navegar({ e: null, lead: null })}>Quitar filtro ✕</button>
+          </div>
+        )}
         <div className="inbox-list">
           {lista.length ? lista.map((l) => (
             <div key={l.id} className={`chat-item${l.id === marcado ? ' selected' : ''}`} onClick={() => abrir(l.id)}>
@@ -177,7 +185,14 @@ export function Bandeja(props: PropsBandeja) {
             </div>
           )) : (
             <div className="empty-slots" style={{ padding: '30px 16px' }}>
-              {modo === 'vendedor' ? 'No tenés conversaciones acá.' : 'No hay conversaciones en esta categoría.'}
+              {etiquetaFiltro ? (
+                <>
+                  Ninguna conversación de esta pestaña tiene la etiqueta «{etiquetaFiltro.nombre}».
+                  <button type="button" className="alert-btn" style={{ display: 'block', margin: '12px auto 0' }} onClick={() => navegar({ e: null, lead: null })}>
+                    Ver todas las conversaciones
+                  </button>
+                </>
+              ) : modo === 'vendedor' ? 'No tenés conversaciones acá.' : 'No hay conversaciones en esta categoría.'}
             </div>
           )}
         </div>
