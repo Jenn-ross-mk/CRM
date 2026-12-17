@@ -3,10 +3,14 @@ import { COLORES_EMBUDO, ETIQUETA_SECTOR, TEXTO_EMBUDO, etapasDe, ordenEtapa, or
 import { listarEtapas, listarSucursales, rangoMes } from '@/lib/datos';
 import { instanteLocal, mesClave, msHaceDias, nombreMes } from '@/lib/fechas';
 import { exigirRol } from '@/lib/sesion';
+import { todasLasFilas } from '@/lib/paginar';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import type { Lead, Sector } from '@/lib/tipos';
 
-type LeadPipe = Pick<Lead, 'sector' | 'etapa_id' | 'creado_en' | 'etapa_actualizada_en'>;
+type LeadPipe = Pick<Lead, 'id' | 'sector' | 'etapa_id' | 'estado' | 'creado_en' | 'etapa_actualizada_en'>;
+
+/** Los que ya terminaron (cerrados o descartados) no pueden estar "estancados". */
+const TERMINADOS: Lead['estado'][] = ['cerrado', 'perdido', 'no_contactar'];
 
 export default async function PipelinePage({ searchParams }: { searchParams: Promise<{ s?: string; mes?: string }> }) {
   const { usuario, misSucursales } = await exigirRol(['admin', 'supervisor']);
@@ -17,12 +21,18 @@ export default async function PipelinePage({ searchParams }: { searchParams: Pro
   const mes = params.mes === 'todos' ? null : params.mes && /^\d{4}-\d{2}$/.test(params.mes) ? params.mes : mesClave();
 
   const supabase = await crearClienteServidor();
-  let query = supabase.from('leads').select('sector, etapa_id, creado_en, etapa_actualizada_en').not('sector', 'is', null).limit(10000);
-  if (sucursalId) query = query.eq('sucursal_id', sucursalId);
-  const [{ data }, todasLasSucursales, etapas] = await Promise.all([query, listarSucursales(), listarEtapas()]);
+  const [data, todasLasSucursales, etapas] = await Promise.all([
+    todasLasFilas<LeadPipe>(() => {
+      let query = supabase.from('leads').select('id, sector, etapa_id, estado, creado_en, etapa_actualizada_en').not('sector', 'is', null);
+      if (sucursalId) query = query.eq('sucursal_id', sucursalId);
+      return query.order('id');
+    }),
+    listarSucursales(),
+    listarEtapas(),
+  ]);
   const sucursales = esAdmin ? todasLasSucursales : todasLasSucursales.filter((x) => misSucursales.includes(x.id));
   const SECTORES = sectoresConPipeline(etapas);
-  const todos = ((data ?? []) as LeadPipe[]).filter((l) => SECTORES.includes(l.sector!));
+  const todos = data.filter((l) => SECTORES.includes(l.sector!));
 
   const rango = mes ? rangoMes(mes) : null;
   const delPeriodo = rango
@@ -34,7 +44,7 @@ export default async function PipelinePage({ searchParams }: { searchParams: Pro
   const semana = msHaceDias(7);
   const nuevosSemana = todos.filter((l) => Date.parse(l.creado_en) >= semana).length;
   const nuevosSemanaAnterior = todos.filter((l) => Date.parse(l.creado_en) >= semana - 7 * 86400000 && Date.parse(l.creado_en) < semana).length;
-  const estancados = todos.filter((l) => ordenEtapa(etapas, l.etapa_id) < ordenFinal(etapas, l.sector) && Date.parse(l.etapa_actualizada_en) < semana).length;
+  const estancados = todos.filter((l) => !TERMINADOS.includes(l.estado) && ordenEtapa(etapas, l.etapa_id) < ordenFinal(etapas, l.sector) && Date.parse(l.etapa_actualizada_en) < semana).length;
 
   const embudo = (sector: Sector) => {
     const delSector = delPeriodo.filter((l) => l.sector === sector);

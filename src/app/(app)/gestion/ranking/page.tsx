@@ -6,7 +6,7 @@ import { exigirRol } from '@/lib/sesion';
 export default async function RankingGestionPage({ searchParams }: { searchParams: Promise<ParamsRanking> }) {
   await exigirRol(['admin', 'supervisor']);
   const params = await searchParams;
-  const r = await cargarRanking(params);
+  const r = await cargarRanking(params, { conDetalle: true });
   return (
     <div className="dash" style={{ position: 'relative' }}>
       <div className="pipe-filters">

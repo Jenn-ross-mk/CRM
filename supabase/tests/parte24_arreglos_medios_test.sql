@@ -194,5 +194,15 @@ reset role;
 insert into r select 23, not exists (select 1 from public.ventas where cliente_nombre = 'Manual A') and exists (select 1 from public.ventas where cliente_nombre = 'Manual B'),
   'supervisor borra ventas manuales solo de su sucursal';
 
+-- 11. Horarios superpuestos del mismo vendedor el mismo día: no; uno a continuación del otro, sí.
+insert into public.horarios_vendedor (usuario_id, fecha, hora_desde, hora_hasta) values (:v1, '2030-02-01', '09:00', '13:00');
+insert into public.horarios_vendedor (usuario_id, fecha, hora_desde, hora_hasta) values (:v1, '2030-02-01', '13:00', '18:00');
+do $$ begin
+  insert into public.horarios_vendedor (usuario_id, fecha, hora_desde, hora_hasta)
+  select id, '2030-02-01', '12:00', '14:00' from public.usuarios where email = 'v1@p24';
+  insert into r values (24, false, 'se cargó un horario superpuesto');
+exception when others then insert into r values (24, true, 'horario superpuesto rechazado: ' || sqlerrm);
+end $$;
+
 select n, case when ok then 'OK' else 'FALLA' end as resultado, detalle from r order by n;
 rollback;

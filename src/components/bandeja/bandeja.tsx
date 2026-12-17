@@ -8,7 +8,7 @@ import { ADJUNTOS, ETIQUETA_CANAL, colorEtiqueta, ETIQUETA_ESTADO_LEAD, dentroDe
 import type { DetalleLead } from '@/lib/datos';
 import { fechaCorta, horaBandeja, horaLocal } from '@/lib/fechas';
 import { crearClienteNavegador } from '@/lib/supabase/client';
-import type { EntradaHistorial, EtapaPipeline, Etiqueta, LeadEnLista, Mensaje, Nota, Resultado, Sucursal, Usuario } from '@/lib/tipos';
+import type { EntradaHistorial, EtapaPipeline, Etiqueta, LeadEnLista, Mensaje, Nota, Resultado, Sucursal, Usuario, Miembro } from '@/lib/tipos';
 import { Iconos } from '../iconos';
 import { FormCerrarLead } from '../cerrar-lead';
 import { Avatar, Toast, useAccion } from '../ui';
@@ -22,7 +22,7 @@ export interface PropsBandeja {
   leads: LeadEnLista[];
   filtro: FiltroBandeja;
   seleccionado: DetalleLead | null;
-  usuarios: Usuario[];
+  usuarios: Miembro[];
   sucursales: Sucursal[];
   modelos: string[];
   etapas: EtapaPipeline[];
@@ -33,11 +33,15 @@ export interface PropsBandeja {
   filtroVendedor?: React.ReactNode;
 }
 
-const snippet = (l: LeadEnLista) => {
-  const autor = l.ultimo_autor_tipo === 'vendedor' ? 'Vos: ' : l.ultimo_autor_tipo === 'bot' ? 'Bot: ' : '';
+/** Vista previa del último mensaje: "Vos:" si lo escribió uno mismo; el nombre del vendedor si fue otro. */
+const snippet = (l: LeadEnLista, yoId: number, porId: Map<number, Miembro>) => {
+  const vendedor = l.ultimo_autor_usuario_id === yoId ? 'Vos' : (l.ultimo_autor_usuario_id && porId.get(l.ultimo_autor_usuario_id)?.nombre.split(' ')[0]) || 'Vendedor';
+  const autor = l.ultimo_autor_tipo === 'vendedor' ? `${vendedor}: ` : l.ultimo_autor_tipo === 'bot' ? 'Bot: ' : '';
   const texto = l.ultimo_texto || (l.ultimo_tipo && l.ultimo_tipo !== 'texto' ? `[${l.ultimo_tipo}]` : null);
   return texto ? `${autor}${texto}` : 'Sin mensajes';
 };
+
+const TANDA_LISTA = 200;
 
 const suscribirStorage = (aviso: () => void) => {
   window.addEventListener('storage', aviso);
@@ -73,6 +77,12 @@ export function Bandeja(props: PropsBandeja) {
     const actual = props.leads.find((l) => l.id === seleccionado.lead.id);
     if (actual) lista.unshift(actual);
   }
+  // Se dibujan de a 200 (con muchas conversaciones, dibujarlas todas juntas hace lenta la pantalla).
+  // Al cambiar de pestaña, etiqueta o búsqueda se vuelve a empezar desde las primeras.
+  const claveLista = `${filtro}|${etiquetaId ?? ''}|${params.get('q') ?? ''}|${params.get('v') ?? ''}`;
+  const [mostradas, setMostradas] = useState({ clave: claveLista, cantidad: TANDA_LISTA });
+  const cantidadVisible = mostradas.clave === claveLista ? mostradas.cantidad : TANDA_LISTA;
+  const visibles = lista.slice(0, cantidadVisible);
   const pestanas: { valor: FiltroBandeja; titulo: string; cantidad: number }[] = modo === 'gestion'
     ? [
         { valor: 'mias', titulo: 'Mías', cantidad: leads.filter((l) => l.vendedor_id === yo.id).length },
@@ -159,7 +169,7 @@ export function Bandeja(props: PropsBandeja) {
           </div>
         )}
         <div className="inbox-list">
-          {lista.length ? lista.map((l) => (
+          {lista.length ? visibles.map((l) => (
             <div key={l.id} className={`chat-item${l.id === marcado ? ' selected' : ''}`} onClick={() => abrir(l.id)}>
               <Avatar nombre={l.nombre} />
               <div className="chat-meta">
@@ -167,7 +177,7 @@ export function Bandeja(props: PropsBandeja) {
                   <span className="chat-name">{l.nombre}</span>
                   <span className="chat-time">{horaBandeja(l.ultimo_mensaje_en)}</span>
                 </div>
-                <div className="chat-snippet">{snippet(l)}</div>
+                <div className="chat-snippet">{snippet(l, yo.id, porId)}</div>
                 <div className="chat-badges">
                   <span className="chan-tag">{(ETIQUETA_CANAL[l.canal] ?? l.canal).toUpperCase()}</span>
                   <span className={`priority-dot p-${l.prioridad}`} title={`Prioridad ${l.prioridad}`} />
@@ -179,7 +189,9 @@ export function Bandeja(props: PropsBandeja) {
                   {l.etiqueta_ids.map((id) => etiquetaPorId.get(id)).filter((e) => !!e).map((e) => (
                     <span key={e.id} className="chat-etiqueta" style={{ background: colorEtiqueta(e) }}>{e.nombre}</span>
                   ))}
-                  {!l.leido && l.id !== lead?.id && <span className="unread-dot" />}
+                  {!l.leido && l.id !== lead?.id && (
+                    <span className="unread-dot" title={modo === 'gestion' && l.vendedor_id && l.vendedor_id !== yo.id ? 'Su vendedor todavía no lo leyó' : 'Sin leer'} />
+                  )}
                 </div>
               </div>
             </div>
@@ -194,6 +206,11 @@ export function Bandeja(props: PropsBandeja) {
                 </>
               ) : modo === 'vendedor' ? 'No tenés conversaciones acá.' : 'No hay conversaciones en esta categoría.'}
             </div>
+          )}
+          {lista.length > visibles.length && (
+            <button type="button" className="inbox-mas" onClick={() => setMostradas({ clave: claveLista, cantidad: cantidadVisible + TANDA_LISTA })}>
+              Mostrar más conversaciones · quedan {lista.length - visibles.length}
+            </button>
           )}
         </div>
       </div>
@@ -225,7 +242,7 @@ export function Bandeja(props: PropsBandeja) {
 }
 
 function Conversacion({ detalle, modo, yo, porId, sucursal, onVolver, onInfo, onCerrado }: {
-  detalle: DetalleLead; modo: 'vendedor' | 'gestion'; yo: Usuario; porId: Map<number, Usuario>; sucursal: string;
+  detalle: DetalleLead; modo: 'vendedor' | 'gestion'; yo: Usuario; porId: Map<number, Miembro>; sucursal: string;
   onVolver: () => void; onInfo: () => void; onCerrado: () => void;
 }) {
   const { lead, mensajes, notas, asignaciones } = detalle;
@@ -248,6 +265,8 @@ function Conversacion({ detalle, modo, yo, porId, sucursal, onVolver, onInfo, on
   const cerrado = lead.estado === 'cerrado';
   // WhatsApp solo acepta texto libre dentro de las 24 horas del último mensaje del cliente; después, la plantilla.
   const soloPlantilla = lead.canal !== 'whatsapp' || !dentroDeVentanaWhatsapp(lead.ultima_interaccion);
+  // A un chat cerrado no se le escribe al cliente hasta reabrirlo (la base también lo controla). Las notas internas sí.
+  const sinEscribir = cerrado || soloPlantilla;
   const fin = useRef<HTMLDivElement>(null);
 
   useEffect(() => { fin.current?.scrollIntoView({ block: 'end' }); }, [linea.length, lead.id]);
@@ -333,7 +352,7 @@ function Conversacion({ detalle, modo, yo, porId, sucursal, onVolver, onInfo, on
       </div>
       {resultado && !resultado.ok && <div className="toast toast-error" style={{ margin: '0 16px 8px' }}>{resultado.error}</div>}
       {/* Un solo cuadro: arriba se elige si es un mensaje al cliente o una nota interna, abajo emojis, adjuntar y enviar. */}
-      <form className={`composer-caja${modoNota ? ' composer-caja-nota' : ''}`} onSubmit={(e) => { e.preventDefault(); if (modoNota) guardarNota(); else if (!soloPlantilla) enviar(); }}>
+      <form className={`composer-caja${modoNota ? ' composer-caja-nota' : ''}`} onSubmit={(e) => { e.preventDefault(); if (modoNota) guardarNota(); else if (!sinEscribir) enviar(); }}>
         <div className="composer-modos" role="tablist" aria-label="Qué escribir">
           <button type="button" role="tab" aria-selected={!modoNota} className={`composer-modo${modoNota ? '' : ' active'}`} onClick={() => setModoNota(false)}>Responder</button>
           <button type="button" role="tab" aria-selected={modoNota} className={`composer-modo composer-modo-nota${modoNota ? ' active' : ''}`} onClick={() => setModoNota(true)}>Nota interna</button>
@@ -342,6 +361,12 @@ function Conversacion({ detalle, modo, yo, porId, sucursal, onVolver, onInfo, on
           <textarea ref={campo} className="composer-texto" rows={2} value={textoNota} aria-label="Nota interna"
             placeholder="Escribí una nota interna. Enter para guardar, Shift + Enter para otra línea."
             onChange={(e) => setTextoNota(e.target.value)} onKeyDown={enterEnvia} />
+        ) : cerrado ? (
+          <p className="composer-aviso">
+            {modo === 'gestion'
+              ? 'El chat está cerrado. Para escribirle al cliente, primero reabrilo (arriba, «Reabrir chat»). Las notas internas sí se pueden agregar.'
+              : 'El chat está cerrado. Para escribirle al cliente, pedile a un administrador o supervisor que lo reabra. Las notas internas sí se pueden agregar.'}
+          </p>
         ) : soloPlantilla ? (
           <p className="composer-aviso">
             {lead.canal === 'whatsapp'
@@ -362,8 +387,8 @@ function Conversacion({ detalle, modo, yo, porId, sucursal, onVolver, onInfo, on
           </>
         )}
         <div className="composer-barra">
-          {!(soloPlantilla && !modoNota) && <SelectorEmoji onElegir={ponerEmoji} />}
-          {!modoNota && !soloPlantilla && (
+          {!(sinEscribir && !modoNota) && <SelectorEmoji onElegir={ponerEmoji} />}
+          {!modoNota && !sinEscribir && (
             <>
               <button type="button" className="composer-icono" title="Adjuntar foto o documento" aria-label="Adjuntar archivo"
                 disabled={pendiente} onClick={() => elegirArchivo.current?.click()}>{Iconos.clip}</button>
@@ -374,7 +399,7 @@ function Conversacion({ detalle, modo, yo, porId, sucursal, onVolver, onInfo, on
           <span className="composer-espacio" />
           {modoNota ? (
             <button className="send-btn send-btn-nota" disabled={nota.pendiente || !textoNota.trim()}>{nota.pendiente ? 'Guardando…' : 'Guardar nota'}</button>
-          ) : soloPlantilla ? (
+          ) : cerrado ? null : soloPlantilla ? (
             <button type="button" className="send-btn" disabled={plantilla.pendiente} onClick={() => plantilla.ejecutar(() => usarPlantilla(lead.id))}>
               {plantilla.pendiente ? 'Enviando…' : 'Enviar plantilla'}
             </button>
@@ -400,7 +425,7 @@ function RegistroAsignacion({ a }: { a: EntradaHistorial }) {
 }
 
 /** Nota interna dentro del chat: la ven solo los usuarios del CRM. */
-function NotaInterna({ n, autor }: { n: Nota; autor?: Usuario }) {
+function NotaInterna({ n, autor }: { n: Nota; autor?: Miembro }) {
   const hora = horaBandeja(n.creado_en) === horaLocal(n.creado_en) ? horaLocal(n.creado_en) : `${horaBandeja(n.creado_en)} · ${horaLocal(n.creado_en)}`;
   return (
     <div className="msg-row msg-row-nota">
@@ -500,7 +525,7 @@ function ArchivoMensaje({ m }: { m: Mensaje }) {
 }
 
 /** Un mensaje, con el avatar de quien lo escribió: foto/iniciales del vendedor o el ícono del bot. */
-function Burbuja({ m, autor }: { m: Mensaje; autor?: Usuario }) {
+function Burbuja({ m, autor }: { m: Mensaje; autor?: Miembro }) {
   const saliente = m.direccion === 'saliente';
   const hora = horaBandeja(m.creado_en) === horaLocal(m.creado_en) ? horaLocal(m.creado_en) : `${horaBandeja(m.creado_en)} · ${horaLocal(m.creado_en)}`;
   const estado = m.autor_tipo === 'vendedor' && (m.estado_envio === 'pendiente' || m.estado_envio === 'enviando') ? ' · enviando…'

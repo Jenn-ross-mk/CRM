@@ -26,7 +26,7 @@ export const CANALES_MANUALES: Canal[] = ['telefono', 'presencial', 'whatsapp', 
 
 export const ETIQUETA_ESTADO_LEAD: Record<EstadoLead, string> = {
   en_conversacion: 'Hablando con el bot',
-  en_cola: 'En cola (fuera de horario)',
+  en_cola: 'En cola (sin vendedor disponible)',
   asignacion_manual: 'Asignación manual',
   derivado: 'Derivado',
   perdido: 'Perdido',

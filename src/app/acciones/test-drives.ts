@@ -2,7 +2,7 @@
 
 import { refresh } from 'next/cache';
 import { contexto, error, ok, texto } from '@/lib/acciones';
-import { instanteLocal } from '@/lib/fechas';
+import { instanteLocal, yaPaso } from '@/lib/fechas';
 import type { EstadoTurno, LeadBandeja, Resultado } from '@/lib/tipos';
 
 export async function solicitarTurno(fd: FormData): Promise<Resultado> {
@@ -15,12 +15,8 @@ export async function solicitarTurno(fd: FormData): Promise<Resultado> {
   if (!cliente || !fecha) return error('Completá el cliente y seleccioná una fecha en el calendario.');
   if (!vehiculo || !/^\d{2}:\d{2}$/.test(hora) || !sucursalId) return error('Completá vehículo, sucursal y hora.');
   const fechaHora = instanteLocal(fecha, hora);
-
-  // Evitar doble reserva del mismo vehículo en la misma sucursal, día y hora.
-  const { data: ocupado } = await supabase.from('turnos').select('id')
-    .eq('tipo', 'test_drive').eq('sucursal_id', sucursalId).eq('fecha_hora', fechaHora).eq('vehiculo', vehiculo)
-    .in('estado', ['pendiente', 'aprobado']).limit(1);
-  if (ocupado?.length) return error('Ese vehículo ya tiene un turno en ese horario. Elegí otro horario.');
+  if (yaPaso(fechaHora)) return error('Ese horario ya pasó. Elegí uno futuro.');
+  // Que el mismo vehículo no tenga dos turnos en la misma sucursal, día y hora lo controla la base (también si se piden a la vez).
 
   // Si se pide desde un lead, el test drive (y su alerta) queda a nombre del vendedor del lead.
   const leadId = Number(texto(fd, 'lead_id')) || null;
@@ -42,12 +38,19 @@ export async function solicitarTurno(fd: FormData): Promise<Resultado> {
   return ok('Test drive solicitado. Queda pendiente de aprobación; la alerta se crea cuando se aprueba.');
 }
 
+/** De qué estado sale cada cambio de un test drive: se aprueba o rechaza un pendiente; se marca hecho uno aprobado. */
+const ESTADO_PREVIO: Partial<Record<EstadoTurno, EstadoTurno>> = { aprobado: 'pendiente', rechazado: 'pendiente', hecho: 'aprobado' };
+
 export async function cambiarEstadoTurno(id: number, estado: EstadoTurno): Promise<Resultado> {
   const { supabase, usuario, esGestion } = await contexto();
   if (!esGestion) return error('No tenés permisos para aprobar turnos.');
+  const previo = ESTADO_PREVIO[estado];
+  if (!previo) return error('Estado inválido.');
   const cambios = estado === 'aprobado' ? { estado, aprobado_por: usuario.id } : { estado };
-  const { error: e } = await supabase.from('turnos').update(cambios).eq('id', id);
+  // Solo cambia si sigue en el estado esperado: si otro ya lo aprobó o rechazó, o no es de tus sucursales, se avisa.
+  const { data, error: e } = await supabase.from('turnos').update(cambios).eq('id', id).eq('tipo', 'test_drive').eq('estado', previo).select('id');
   if (e) return error(e);
+  if (!data?.length) return error('No se pudo cambiar: este test drive ya cambió de estado o no es de tus sucursales. Actualizá la página.');
   refresh();
   return ok();
 }
@@ -59,6 +62,7 @@ export async function cambiarEstadoTurno(id: number, estado: EstadoTurno): Promi
 export async function agendarContacto(leadId: number, datos: { tipo: string; fecha: string; hora: string }): Promise<Resultado> {
   if (datos.tipo !== 'llamada' && datos.tipo !== 'visita') return error('Elegí llamada o visita.');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(datos.fecha) || !/^\d{2}:\d{2}$/.test(datos.hora)) return error('Completá la fecha y la hora.');
+  if (yaPaso(instanteLocal(datos.fecha, datos.hora))) return error('Ese horario ya pasó. Elegí uno futuro.');
   const { supabase, usuario } = await contexto();
   const { data: lead } = await supabase.from('bandeja').select('nombre, telefono, sucursal_id, vendedor_id, vehiculo_interes')
     .eq('id', leadId).maybeSingle<Pick<LeadBandeja, 'nombre' | 'telefono' | 'sucursal_id' | 'vendedor_id' | 'vehiculo_interes'>>();
@@ -83,6 +87,7 @@ export async function agendarContacto(leadId: number, datos: { tipo: string; fec
 export async function reagendarTurno(id: number, datos: { fecha: string; hora: string; motivo: string }): Promise<Resultado> {
   if (!datos.motivo) return error('Elegí el motivo del reagendamiento.');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(datos.fecha) || !/^\d{2}:\d{2}$/.test(datos.hora)) return error('Elegí la nueva fecha y hora.');
+  if (yaPaso(instanteLocal(datos.fecha, datos.hora))) return error('Ese horario ya pasó. Elegí uno futuro.');
   const { supabase } = await contexto();
   const { error: e } = await supabase.rpc('reagendar_turno', { p_turno_id: id, p_fecha_hora: instanteLocal(datos.fecha, datos.hora), p_motivo: datos.motivo });
   if (e) return error(e);

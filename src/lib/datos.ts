@@ -1,10 +1,11 @@
 import 'server-only';
 import { enGrupos, todasLasFilas } from './paginar';
+import type { ConteoVentas } from './ranking';
 import { crearClienteServidor } from './supabase/server';
 import { TRAMOS_SEGUIMIENTO, ordenEtapa, ordenFinal } from './constantes';
 import { diasDesde, fechaLocal, fechaMasDias, instanteLocal, msHaceDias } from './fechas';
 import { COLUMNAS_LEAD_PANEL, type Agenda, type LeadPanel } from './panel';
-import type { Alerta, EntradaHistorial, EtapaPipeline, Etiqueta, Horario, LeadBandeja, LeadEnLista, Mensaje, Nota, Notificacion, Reagendamiento, Sucursal, Turno, Usuario, Venta } from './tipos';
+import type { Alerta, EntradaHistorial, EtapaPipeline, Etiqueta, Horario, LeadBandeja, LeadEnLista, Mensaje, Miembro, Nota, Notificacion, Reagendamiento, Sucursal, TestDriveOcupado, Turno, Usuario, Venta } from './tipos';
 
 export interface DetalleLead {
   lead: LeadBandeja;
@@ -18,10 +19,16 @@ export interface DetalleLead {
   asignaciones: EntradaHistorial[];
 }
 
-export async function listarUsuarios(): Promise<Usuario[]> {
+/** El equipo (todos los usuarios) sin email ni teléfono: para nombres, fotos, sucursales y ranking. */
+export async function listarUsuarios(): Promise<Miembro[]> {
   const supabase = await crearClienteServidor();
-  const { data } = await supabase.from('usuarios').select('*').order('nombre');
-  return (data ?? []) as Usuario[];
+  return todasLasFilas<Miembro>(() => supabase.from('equipo').select('id, nombre, foto_url, rol, sucursal_id, sector, estado, activo').order('nombre').order('id'));
+}
+
+/** Fichas completas de los usuarios (con email y teléfono). Solo las ve el administrador (RLS). */
+export async function listarUsuariosCompletos(): Promise<Usuario[]> {
+  const supabase = await crearClienteServidor();
+  return todasLasFilas<Usuario>(() => supabase.from('usuarios').select('*').order('nombre').order('id'));
 }
 
 export async function listarSucursales(): Promise<Sucursal[]> {
@@ -112,6 +119,25 @@ export async function listarVentas(filtros: { desde?: string; hasta?: string } =
   });
 }
 
+/**
+ * Cantidad de ventas por vendedor, sucursal y sector en un rango de fechas, de todas las sucursales.
+ * Lo calcula la base (ranking_ventas): así todos ven el ranking completo sin ver las ventas de los demás.
+ */
+export async function rankingVentas(filtros: { desde?: string; hasta?: string } = {}): Promise<ConteoVentas[]> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.rpc('ranking_ventas', { p_desde: filtros.desde ?? null, p_hasta: filtros.hasta ?? null });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as ConteoVentas[];
+}
+
+/** Horarios de test drive ya tomados desde un instante (de todos los vendedores, sin datos de los clientes). */
+export async function testDrivesOcupados(desde: string): Promise<TestDriveOcupado[]> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.rpc('test_drives_ocupados', { p_desde: desde });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as TestDriveOcupado[];
+}
+
 /** Turnos de test drive desde una fecha (instante ISO). */
 export async function listarTurnos(filtros: { desde?: string } = {}): Promise<Turno[]> {
   const supabase = await crearClienteServidor();
@@ -122,11 +148,11 @@ export async function listarTurnos(filtros: { desde?: string } = {}): Promise<Tu
   });
 }
 
-/** Agendamientos desde una fecha: los test drive de todos (para ver la disponibilidad) y las llamadas y visitas propias. */
+/** Agendamientos propios desde una fecha (los horarios tomados por otros vienen de testDrivesOcupados). */
 export async function listarAgendamientos(filtros: { desde: string; vendedorId: number }): Promise<Turno[]> {
   const supabase = await crearClienteServidor();
   return todasLasFilas<Turno>(() => supabase.from('turnos').select('*').gte('fecha_hora', filtros.desde)
-    .or(`tipo.eq.test_drive,vendedor_id.eq.${filtros.vendedorId}`).order('fecha_hora').order('id'));
+    .eq('vendedor_id', filtros.vendedorId).order('fecha_hora').order('id'));
 }
 
 export type AlertaHoy = Alerta & { turno: Pick<Turno, 'tipo' | 'estado'> | null };

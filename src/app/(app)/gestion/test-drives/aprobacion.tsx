@@ -43,7 +43,7 @@ export function AprobacionTestDrives({ turnos, nombres, sucursales }: Props) {
         )) : <Vacio>No hay solicitudes pendientes.</Vacio>}
       </div>
       <div className="dcard" style={{ marginTop: 18 }}>
-        <h3>Aprobados y realizados</h3>
+        <h3>Aprobados, realizados y rechazados</h3>
         {resto.length ? resto.map((t) => {
           const [clase, texto] = t.estado === ESTADO_TURNO_REALIZADO ? ['status-hecho', 'Realizado'] : t.estado === 'rechazado' ? ['status-pendiente', 'Rechazado'] : ['status-aprobado', 'Aprobado'];
           return (

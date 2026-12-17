@@ -34,6 +34,18 @@ export interface Usuario {
   activo: boolean;
 }
 
+/** Horario de test drive ya tomado (sin datos del cliente): para no pedir uno ocupado. */
+export interface TestDriveOcupado {
+  id: number;
+  sucursal_id: number | null;
+  vehiculo: string | null;
+  fecha_hora: string;
+  estado: EstadoTurno;
+}
+
+/** Un usuario visto por el resto del equipo: sin email, teléfono ni cuenta de acceso (eso lo ve solo el admin). */
+export type Miembro = Omit<Usuario, 'auth_id' | 'email' | 'telefono'>;
+
 export interface EtapaPipeline {
   id: number;
   sector: Sector;

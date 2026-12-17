@@ -2,7 +2,7 @@
 
 import { crearLead } from '@/app/acciones/leads';
 import { CANALES_MANUALES, ETIQUETA_CANAL, ETIQUETA_SECTOR, FORMAS_PAGO, SECTORES_VENTA } from '@/lib/constantes';
-import { SlideOver, Toast, useAccion } from '../ui';
+import { alEnviar, SlideOver, Toast, useAccion } from '../ui';
 import type { PropsBandeja } from './bandeja';
 
 type Props = PropsBandeja & { abierto: boolean; onCerrar: () => void; onCreado: (id: string) => void };
@@ -16,7 +16,7 @@ export function FormNuevoLead({ abierto, onCerrar, onCreado, modo, usuarios, suc
 
   return (
     <SlideOver abierto={abierto} titulo="Nuevo lead" onCerrar={() => { limpiar(); onCerrar(); }}>
-      <form action={(fd) => ejecutar(() => crearLead(fd), (r) => r.ok && r.mensaje && onCreado(r.mensaje))}>
+      <form onSubmit={alEnviar((fd) => ejecutar(() => crearLead(fd), (r) => r.ok && r.mensaje && onCreado(r.mensaje)))}>
         <div className="detail-block" style={{ padding: '0 0 16px' }}>
           <p className="detail-label">Datos del contacto</p>
           <div className="fld" style={{ marginBottom: 9 }}><label>Nombre</label><input name="nombre" required placeholder="Ej: Romina Díaz" /></div>

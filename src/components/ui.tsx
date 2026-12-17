@@ -50,6 +50,15 @@ export function useAccion() {
   return { pendiente, resultado, ejecutar, limpiar };
 }
 
+/**
+ * Envío de un formulario sin que se borre lo escrito. Con `action={...}`, React vacía el formulario después de
+ * cada envío, aunque haya dado error: así el usuario tenía que volver a cargar todo. Se usa en todos los formularios.
+ */
+export const alEnviar = (fn: (fd: FormData, form: HTMLFormElement) => void) => (e: React.FormEvent<HTMLFormElement>) => {
+  e.preventDefault();
+  fn(new FormData(e.currentTarget), e.currentTarget);
+};
+
 export const Vacio = ({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) => (
   <p className="empty-state" style={style}>{children}</p>
 );

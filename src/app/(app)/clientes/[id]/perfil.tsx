@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { actualizarPerfilCliente, agregarNota } from '@/app/acciones/leads';
 import { AccionesAgenda } from '@/components/acciones-agenda';
-import { Toast, useAccion, Vacio } from '@/components/ui';
+import { alEnviar, Toast, useAccion, Vacio } from '@/components/ui';
 import {
   ETIQUETA_CANAL, ETIQUETA_TIPO_TURNO, FORMAS_PAGO, TEMPERATURAS, TIPOS_VEHICULO, USOS,
   colorEtiqueta, etapasDe, etiquetaDe, etiquetaFormaPago, etiquetaMotivoCierre, etiquetaMotivoReagenda, etiquetaSector, ordenEtapa,
@@ -122,7 +122,7 @@ function DatosCliente({ perfil, modelos }: Props) {
       </div>
       <p className="dcard-sub">Ninguno es obligatorio: completá lo que sepas.</p>
       {editando ? (
-        <form action={(fd) => accion.ejecutar(() => actualizarPerfilCliente(lead.id, fd), (r) => r.ok && setEditando(false))}>
+        <form onSubmit={alEnviar((fd) => accion.ejecutar(() => actualizarPerfilCliente(lead.id, fd), (r) => r.ok && setEditando(false)))}>
           <p className="perfil-grupo">Contacto</p>
           <div className="form-grid">
             <div className="fld"><label>Nombre</label><input name="nombre_cliente" defaultValue={lead.nombre_cliente ?? ''} placeholder={lead.nombre} /></div>

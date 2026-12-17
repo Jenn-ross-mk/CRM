@@ -15,6 +15,7 @@
 --      que devuelven solo lo necesario (cantidades y horarios, sin datos de clientes).
 --   9. Teléfonos: una función que los lleva a un formato único, para encontrar al mismo cliente aunque se haya
 --      escrito el número de otra forma (con 0, con 15, con +54 9…). La usa la carga manual de leads.
+--  10. Horarios: un vendedor no puede tener dos horarios superpuestos el mismo día.
 --
 -- Resultado esperado: "Success. No rows returned".
 
@@ -292,3 +293,24 @@ language sql stable security definer set search_path = public as $$
   order by l.creado_en desc, l.id desc
 $$;
 revoke execute on function public.leads_por_telefono(text) from public, anon, authenticated;
+
+-- 10. Horarios: un vendedor no puede tener dos horarios que se superpongan el mismo día (se cargarían repetidos).
+create or replace function public.horarios_sin_superposicion()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  perform pg_advisory_xact_lock(hashtext('horario|' || new.usuario_id || '|' || new.fecha));
+  if exists (
+    select 1 from public.horarios_vendedor h
+    where h.id <> new.id and h.usuario_id = new.usuario_id and h.fecha = new.fecha
+      and h.hora_desde < new.hora_hasta and new.hora_desde < h.hora_hasta
+  ) then
+    raise exception 'El vendedor ya tiene un horario que se superpone el %. Borralo o elegí otro horario.', to_char(new.fecha, 'DD/MM/YYYY');
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists horarios_sin_superposicion on public.horarios_vendedor;
+create trigger horarios_sin_superposicion
+before insert or update of usuario_id, fecha, hora_desde, hora_hasta on public.horarios_vendedor
+for each row execute function public.horarios_sin_superposicion();

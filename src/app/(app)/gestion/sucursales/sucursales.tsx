@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { cambiarSucursalActiva, guardarSucursal } from '@/app/acciones/equipo';
-import { SlideOver, Toast, useAccion } from '@/components/ui';
+import { alEnviar, SlideOver, Toast, useAccion } from '@/components/ui';
 import type { Sucursal } from '@/lib/tipos';
 import { plural } from '@/lib/util';
 
@@ -46,7 +46,7 @@ function FormSucursal({ sucursal, cantidad, onListo }: { sucursal: Sucursal | nu
           <div className="vh-sub">{cantidad} {plural(cantidad, 'vendedor', 'vendedores')} {plural(cantidad, 'asignado')}</div>
         </div>
       )}
-      <form className="detail-block" style={{ padding: '0 0 16px' }} action={(fd) => guardar.ejecutar(() => guardarSucursal(sucursal?.id ?? null, fd), (r) => r.ok && onListo())}>
+      <form className="detail-block" style={{ padding: '0 0 16px' }} onSubmit={alEnviar((fd) => guardar.ejecutar(() => guardarSucursal(sucursal?.id ?? null, fd), (r) => r.ok && onListo()))}>
         <p className="detail-label">{sucursal ? 'Editar datos' : 'Datos de la nueva sucursal'}</p>
         <div className="fld" style={{ marginBottom: 9 }}><label>Nombre</label><input name="nombre" defaultValue={sucursal?.nombre} placeholder="Ej: Sur" required /></div>
         <div className="fld" style={{ marginBottom: 9 }}><label>Dirección</label><input name="direccion" defaultValue={sucursal?.direccion ?? ''} placeholder="Ej: Av. Principal 000" /></div>
