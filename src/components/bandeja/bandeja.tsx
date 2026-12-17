@@ -504,37 +504,50 @@ function Burbuja({ m, autor }: { m: Mensaje; autor?: Usuario }) {
   );
 }
 
-const EMOJIS = [
-  '😀', '😃', '😄', '😁', '😊', '🙂', '😉', '😍', '🥰', '😘', '🤗', '🤩', '😎', '🤔', '😅', '😂',
-  '🙌', '👏', '👍', '👌', '🤝', '🙏', '💪', '👋', '✌️', '🤞', '👉', '☝️', '✅', '❌', '⚠️', '❗',
-  '❤️', '💙', '🔥', '⭐', '✨', '🎉', '🎊', '🏆', '🚗', '🚙', '🛻', '🏁', '🔑', '⛽', '🛠️', '📍',
-  '📅', '⏰', '📞', '📲', '💬', '📄', '📸', '💰', '💵', '💳', '📈', '🏷️', '🎁', '☀️', '😢', '😮',
-];
-
-/** Botón 😊 del cuadro de escribir: abre una grilla de emojis y agrega el elegido al texto. */
+/**
+ * Botón 😊 del cuadro de escribir: abre el selector completo de emojis (los mismos que WhatsApp: caras, gestos,
+ * tonos de piel, animales, comida, banderas…), con buscador y "usados recientemente", en castellano.
+ * Se carga recién al abrirlo, para que la bandeja no tarde más en abrir.
+ */
 function SelectorEmoji({ onElegir }: { onElegir: (emoji: string) => void }) {
   const [abierto, setAbierto] = useState(false);
   const caja = useRef<HTMLDivElement>(null);
+  const lugar = useRef<HTMLDivElement>(null);
+  const elegir = useRef(onElegir);
+  useEffect(() => { elegir.current = onElegir; });
+
   useEffect(() => {
     if (!abierto) return;
     const afuera = (e: MouseEvent) => { if (caja.current && !caja.current.contains(e.target as Node)) setAbierto(false); };
     const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') setAbierto(false); };
     document.addEventListener('mousedown', afuera);
     document.addEventListener('keydown', escape);
-    return () => { document.removeEventListener('mousedown', afuera); document.removeEventListener('keydown', escape); };
+
+    let vigente = true;
+    let selector: HTMLElement | null = null;
+    Promise.all([import('emoji-mart'), import('@emoji-mart/data'), import('@emoji-mart/data/i18n/es.json')]).then(([{ Picker }, datos, es]) => {
+      if (!vigente || !lugar.current) return;
+      selector = new Picker({
+        data: datos.default, i18n: es.default, locale: 'es', set: 'native', theme: 'light',
+        previewPosition: 'none', skinTonePosition: 'search', navPosition: 'top', perLine: 9, maxFrequentRows: 2,
+        onEmojiSelect: (e: { native: string }) => elegir.current(e.native),
+      }) as unknown as HTMLElement;
+      lugar.current.appendChild(selector);
+    });
+    return () => {
+      vigente = false;
+      selector?.remove();
+      document.removeEventListener('mousedown', afuera);
+      document.removeEventListener('keydown', escape);
+    };
   }, [abierto]);
+
   return (
     <div className="emoji-selector" ref={caja}>
       <button type="button" className="composer-icono" title="Emojis" aria-label="Emojis" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>
         <span aria-hidden>😊</span>
       </button>
-      {abierto && (
-        <div className="emoji-grilla" role="listbox" aria-label="Emojis">
-          {EMOJIS.map((e) => (
-            <button key={e} type="button" role="option" aria-selected={false} className="emoji-opcion" onClick={() => onElegir(e)}>{e}</button>
-          ))}
-        </div>
-      )}
+      {abierto && <div className="emoji-panel" ref={lugar}><span className="emoji-cargando">Cargando emojis…</span></div>}
     </div>
   );
 }

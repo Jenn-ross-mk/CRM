@@ -940,9 +940,6 @@ button,input,select,textarea{font-family:inherit;}
 .send-btn-nota{background:#6B4E00 !important;}
 .composer-caja .toast{margin:0 12px 8px;}
 .emoji-selector{position:relative;}
-.emoji-grilla{position:absolute;bottom:calc(100% + 6px);left:0;z-index:40;width:292px;display:grid;grid-template-columns:repeat(8,1fr);gap:2px;padding:8px;background:#FFFFFF;border:1px solid var(--borde-suave);border-radius:8px;box-shadow:0 10px 30px rgba(15,23,42,.14);}
-.emoji-opcion{border:none;background:none;font-size:19px;line-height:1;padding:5px 0;border-radius:6px;cursor:pointer;}
-.emoji-opcion:hover{background:var(--silver-light);}
 @media (max-width:900px){
   .composer-caja{margin:0 8px 8px;}
   .composer-texto{font-size:16px;} /* 16px evita que el iPhone haga zoom al escribir */
@@ -1002,3 +999,10 @@ button,input,select,textarea{font-family:inherit;}
 .msg-archivo-icono svg{width:16px;height:16px;}
 .msg-archivo-nombre{flex:1;min-width:0;font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .msg-archivo-abrir{font-size:12px;font-weight:700;opacity:.85;}
+
+/* Selector completo de emojis (emoji-mart): se abre arriba del botón 😊. */
+.emoji-panel{position:absolute;bottom:calc(100% + 6px);left:0;z-index:40;min-width:200px;min-height:60px;background:#FFFFFF;border:1px solid var(--borde-suave);border-radius:8px;box-shadow:0 10px 30px rgba(15,23,42,.14);}
+.emoji-panel em-emoji-picker{--rgb-accent:0,38,77;--border-radius:8px;--shadow:none;height:380px;}
+.emoji-cargando{display:block;padding:20px;font-size:12px;color:var(--slate);}
+.emoji-panel:has(em-emoji-picker) .emoji-cargando{display:none;}
+@media (max-width:600px){.emoji-panel{left:-8px;}.emoji-panel em-emoji-picker{width:calc(100vw - 24px);}}
