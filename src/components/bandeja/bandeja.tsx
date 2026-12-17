@@ -64,6 +64,7 @@ export function Bandeja(props: PropsBandeja) {
   const etiquetaPorId = useMemo(() => new Map(etiquetas.map((e) => [e.id, e])), [etiquetas]);
   // Con una etiqueta elegida, las pestañas y sus números cuentan solo las conversaciones que la tienen.
   const etiquetaId = etiquetaDesdeUrl(params.get('e'));
+  const etiquetaFiltro = etiquetaId ? etiquetaPorId.get(etiquetaId) ?? null : null;
   const leads = props.leads.filter((l) => pasaEtiqueta(l, etiquetaId));
   const noLeidos = leads.filter((l) => !l.leido).length;
   const lista = leads.filter((l) => pasaFiltro(l, filtro, yo.id));
@@ -150,6 +151,13 @@ export function Bandeja(props: PropsBandeja) {
             {etiquetas.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
           </select>
         </div>
+        {etiquetaFiltro && (
+          // Con una etiqueta elegida se ven solo esas conversaciones: se avisa siempre y se puede quitar con un clic.
+          <div className="inbox-filtro-activo" role="status">
+            <span>Solo con la etiqueta <b>{etiquetaFiltro.nombre}</b> · {leads.length} de {props.leads.length}</span>
+            <button type="button" className="btn-link" onClick={() => navegar({ e: null, lead: null })}>Quitar filtro ✕</button>
+          </div>
+        )}
         <div className="inbox-list">
           {lista.length ? lista.map((l) => (
             <div key={l.id} className={`chat-item${l.id === marcado ? ' selected' : ''}`} onClick={() => abrir(l.id)}>
@@ -177,7 +185,14 @@ export function Bandeja(props: PropsBandeja) {
             </div>
           )) : (
             <div className="empty-slots" style={{ padding: '30px 16px' }}>
-              {modo === 'vendedor' ? 'No tenés conversaciones acá.' : 'No hay conversaciones en esta categoría.'}
+              {etiquetaFiltro ? (
+                <>
+                  Ninguna conversación de esta pestaña tiene la etiqueta «{etiquetaFiltro.nombre}».
+                  <button type="button" className="alert-btn" style={{ display: 'block', margin: '12px auto 0' }} onClick={() => navegar({ e: null, lead: null })}>
+                    Ver todas las conversaciones
+                  </button>
+                </>
+              ) : modo === 'vendedor' ? 'No tenés conversaciones acá.' : 'No hay conversaciones en esta categoría.'}
             </div>
           )}
         </div>
@@ -460,20 +475,27 @@ function ArchivoMensaje({ m }: { m: Mensaje }) {
     };
   }, [ruta, enCarpeta]);
 
-  if (!enlace) return <div className="msg-media">[{m.tipo}]</div>;
+  // Nombre del archivo: lo último de la ruta, sin el número que se le agrega al subirlo ("1734-cotizacion.pdf").
+  const ultimo = (ruta ?? '').split('?')[0].split('/').pop() ?? '';
+  let nombre = ultimo;
+  try { nombre = decodeURIComponent(ultimo); } catch { /* nombre con caracteres raros: se muestra tal cual */ }
+  nombre = nombre.replace(/^\d+-/, '') || 'Archivo';
   if (m.tipo === 'imagen') {
+    if (!enlace) return <div className="msg-media">Cargando imagen…</div>;
     return (
       <a href={enlace} target="_blank" rel="noreferrer">
         {/* eslint-disable-next-line @next/next/no-img-element -- enlace temporal de Supabase, no pasa por next/image */}
-        <img src={enlace} alt="Imagen enviada por el cliente" className="msg-img" />
+        <img src={enlace} alt={nombre} className="msg-img" />
       </a>
     );
   }
-  if (m.tipo === 'audio') return <audio controls src={enlace} className="msg-audio" />;
+  if (m.tipo === 'audio') return enlace ? <audio controls src={enlace} className="msg-audio" /> : <div className="msg-media">Cargando audio…</div>;
   return (
-    <div className="msg-media">
-      <a href={enlace} target="_blank" rel="noreferrer">[{m.tipo}]</a>
-    </div>
+    <a className="msg-archivo" href={enlace ?? undefined} target="_blank" rel="noreferrer" aria-disabled={!enlace}>
+      <span className="msg-archivo-icono">{Iconos.clip}</span>
+      <span className="msg-archivo-nombre">{nombre}</span>
+      <span className="msg-archivo-abrir">{enlace ? 'Abrir' : '…'}</span>
+    </a>
   );
 }
 
@@ -497,37 +519,50 @@ function Burbuja({ m, autor }: { m: Mensaje; autor?: Usuario }) {
   );
 }
 
-const EMOJIS = [
-  '😀', '😃', '😄', '😁', '😊', '🙂', '😉', '😍', '🥰', '😘', '🤗', '🤩', '😎', '🤔', '😅', '😂',
-  '🙌', '👏', '👍', '👌', '🤝', '🙏', '💪', '👋', '✌️', '🤞', '👉', '☝️', '✅', '❌', '⚠️', '❗',
-  '❤️', '💙', '🔥', '⭐', '✨', '🎉', '🎊', '🏆', '🚗', '🚙', '🛻', '🏁', '🔑', '⛽', '🛠️', '📍',
-  '📅', '⏰', '📞', '📲', '💬', '📄', '📸', '💰', '💵', '💳', '📈', '🏷️', '🎁', '☀️', '😢', '😮',
-];
-
-/** Botón 😊 del cuadro de escribir: abre una grilla de emojis y agrega el elegido al texto. */
+/**
+ * Botón 😊 del cuadro de escribir: abre el selector completo de emojis (los mismos que WhatsApp: caras, gestos,
+ * tonos de piel, animales, comida, banderas…), con buscador y "usados recientemente", en castellano.
+ * Se carga recién al abrirlo, para que la bandeja no tarde más en abrir.
+ */
 function SelectorEmoji({ onElegir }: { onElegir: (emoji: string) => void }) {
   const [abierto, setAbierto] = useState(false);
   const caja = useRef<HTMLDivElement>(null);
+  const lugar = useRef<HTMLDivElement>(null);
+  const elegir = useRef(onElegir);
+  useEffect(() => { elegir.current = onElegir; });
+
   useEffect(() => {
     if (!abierto) return;
     const afuera = (e: MouseEvent) => { if (caja.current && !caja.current.contains(e.target as Node)) setAbierto(false); };
     const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') setAbierto(false); };
     document.addEventListener('mousedown', afuera);
     document.addEventListener('keydown', escape);
-    return () => { document.removeEventListener('mousedown', afuera); document.removeEventListener('keydown', escape); };
+
+    let vigente = true;
+    let selector: HTMLElement | null = null;
+    Promise.all([import('emoji-mart'), import('@emoji-mart/data'), import('@emoji-mart/data/i18n/es.json')]).then(([{ Picker }, datos, es]) => {
+      if (!vigente || !lugar.current) return;
+      selector = new Picker({
+        data: datos.default, i18n: es.default, locale: 'es', set: 'native', theme: 'light',
+        previewPosition: 'none', skinTonePosition: 'search', navPosition: 'top', perLine: 9, maxFrequentRows: 2,
+        onEmojiSelect: (e: { native: string }) => elegir.current(e.native),
+      }) as unknown as HTMLElement;
+      lugar.current.appendChild(selector);
+    });
+    return () => {
+      vigente = false;
+      selector?.remove();
+      document.removeEventListener('mousedown', afuera);
+      document.removeEventListener('keydown', escape);
+    };
   }, [abierto]);
+
   return (
     <div className="emoji-selector" ref={caja}>
       <button type="button" className="composer-icono" title="Emojis" aria-label="Emojis" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>
         <span aria-hidden>😊</span>
       </button>
-      {abierto && (
-        <div className="emoji-grilla" role="listbox" aria-label="Emojis">
-          {EMOJIS.map((e) => (
-            <button key={e} type="button" role="option" aria-selected={false} className="emoji-opcion" onClick={() => onElegir(e)}>{e}</button>
-          ))}
-        </div>
-      )}
+      {abierto && <div className="emoji-panel" ref={lugar}><span className="emoji-cargando">Cargando emojis…</span></div>}
     </div>
   );
 }
