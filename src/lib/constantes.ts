@@ -105,8 +105,20 @@ export const TRAMOS_SEGUIMIENTO = [
 export const COLORES_EMBUDO = ['#E7ECF1', '#C7D3E0', '#9FB4CC', '#5A85B5', '#3D6797', '#00264D'];
 export const TEXTO_EMBUDO = ['#0A0A0A', '#0A0A0A', '#fff', '#fff', '#fff', '#fff'];
 
-export const PLANTILLA_SEGUIMIENTO = (nombre: string) =>
-  `Hola ${nombre.split(' ')[0]}, ¿cómo estás? Te escribo de Akar Automotores para saber si seguís interesado/a. ¡Quedo atento/a a cualquier consulta!`;
+/**
+ * Texto de la plantilla de seguimiento. Tiene que ser idéntico a la plantilla "seguimiento_akar" aprobada en Meta
+ * (WhatsApp solo deja escribirle a un cliente pasadas 24 horas de su último mensaje con una plantilla aprobada).
+ */
+export const PLANTILLA_SEGUIMIENTO =
+  'Hola, ¿cómo estás? Te escribo de Akar Automotores para saber si seguís interesado/a. ¡Quedo atento/a a cualquier consulta!';
+
+/** WhatsApp deja mandar texto libre solo dentro de las 24 horas del último mensaje del cliente. */
+export const VENTANA_WHATSAPP_MS = 24 * 60 * 60 * 1000;
+export const dentroDeVentanaWhatsapp = (ultimaInteraccion: string | null) =>
+  !!ultimaInteraccion && Date.now() - Date.parse(ultimaInteraccion) < VENTANA_WHATSAPP_MS;
+
+/** Webhook de n8n ("V1 · Enviar mensajes del CRM") que manda a WhatsApp los mensajes del vendedor. Solo recibe el id del mensaje. */
+export const WEBHOOK_ENVIO_N8N = 'https://akar-webhookn8n.concesionariaakar.shop/webhook/bb156182-caa5-4f1f-837d-62628c743b99';
 
 // ---------- Etapas del pipeline (vienen de la tabla etapas_pipeline) ----------
 

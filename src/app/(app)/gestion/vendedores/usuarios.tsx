@@ -105,12 +105,10 @@ function FormUsuario({ usuario, aCargo, sucursales, yoId, onListo }: { usuario: 
         <div className="fld" style={{ marginBottom: 9 }}><label>Email</label><input name="email" type="email" defaultValue={usuario?.email} placeholder="nombre@akar.com.ar" required /></div>
         <div className="fld" style={{ marginBottom: 9 }}><label>Teléfono</label><input name="telefono" defaultValue={usuario?.telefono ?? ''} placeholder="Ej: 2974000000" /></div>
         <div className="fld"><label>Foto (URL, opcional)</label><input name="foto_url" type="url" defaultValue={usuario?.foto_url ?? ''} placeholder="https://…" /></div>
-        {(esNuevo || !usuario.auth_id) && (
-          <div className="fld" style={{ marginTop: 9 }}>
-            <label>{esNuevo ? 'Contraseña provisoria' : 'Contraseña provisoria (para crearle el acceso)'}</label>
-            <input name="password" type="password" minLength={8} placeholder="Mínimo 8 caracteres" required={esNuevo} />
-          </div>
-        )}
+        <div className="fld" style={{ marginTop: 9 }}>
+          <label>{esNuevo ? 'Contraseña provisoria' : usuario.auth_id ? 'Contraseña nueva (dejala vacía para no cambiarla)' : 'Contraseña provisoria (para crearle el acceso)'}</label>
+          <input name="password" type="password" minLength={8} placeholder="Mínimo 8 caracteres" required={esNuevo} autoComplete="new-password" />
+        </div>
         <button className="alert-btn" style={{ width: '100%', marginTop: 12, padding: '9px 12px' }} disabled={guardar.pendiente}>{esNuevo ? 'Crear usuario' : 'Guardar cambios'}</button>
         <Toast resultado={guardar.resultado?.ok ? null : guardar.resultado} />
       </form>

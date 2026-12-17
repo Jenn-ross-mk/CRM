@@ -177,3 +177,15 @@ Errores del bot viejo que hay que evitar (detalle en la conversación original):
 - Cuenta de WhatsApp "Akar Automotores" (WABA 2024088231900423), número con identificador 1449359114936680. La app Bot Akar V1 está suscripta a esa cuenta y el usuario del sistema "bot n8n" tiene acceso a ella. El bot viejo usa otro número (1114935751693664) y no se tocó.
 - "V1 · bot V1" → nodo "Armar envíos": responde desde el número que recibió el mensaje (`metadata.phone_number_id` del WhatsApp Trigger), ya no desde el número de prueba fijo.
 - "V1 · Herramienta Meta" apunta a la cuenta Akar Automotores (2024088231900423).
+
+## 17/12 — Arreglos graves de la revisión del CRM (Parte 21)
+
+- **Base (Parte 21, `supabase/migrations/20261217000000_parte21_arreglos_graves.sql`):**
+  - `procesar_cola()` corre cada 5 minutos con pg_cron (`procesar-cola-leads`). Un lead sin sucursal o sector pasa a asignación manual en vez de frenar la cola.
+  - Asignación: "Desconectado" no recibe; "Ocupado" recibe solo si no hay nadie "Activo". Al entrar al CRM el vendedor queda "Activo"; al salir, "Desconectado". Al pasar a Activo u Ocupado se procesa la cola en el momento.
+  - `cambiar_etapa_lead()`: etapa y venta en una sola operación. El supervisor puede borrar la venta generada desde un lead de sus sucursales.
+  - Envío de mensajes del vendedor: estado nuevo `enviando`, columna `envio_tomado_en`, `crm_tomar_envios()`, `numero_whatsapp()`. `bot_marcar_envio()` acepta `pendiente` o `enviando`.
+  - Prueba: `supabase/tests/parte21_arreglos_graves_test.sql` (21 OK en local).
+- **n8n:** workflow nuevo "V1 · Enviar mensajes del CRM" (`XW8a3Tf72mI2awhW`, copia en `bot/herramientas/crm_enviar_mensajes.json`). Lo dispara el CRM (webhook `bb156182-…`) y además revisa pendientes cada 5 minutos.
+- **Meta:** hace falta la plantilla `seguimiento_akar` (Marketing, Español ARG), con el texto idéntico a `PLANTILLA_SEGUIMIENTO` del CRM.
+- **CRM:** el chat solo deja texto libre dentro de las 24 h del último mensaje del cliente; si no, botón "Enviar plantilla". Contraseñas: el admin puede poner una nueva desde Gestión → Vendedores, y cada usuario cambia la suya en "Mi cuenta" (tocando su círculo arriba a la derecha).

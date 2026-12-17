@@ -766,6 +766,10 @@ body{letter-spacing:-.015em;
 /* Campos de texto */
 .composer-input,.fld input,.fld select,.note-input,.extra-add-form input{border-radius:12px;background:var(--relleno);border-color:transparent;}
 .composer-input{border-radius:999px;padding:9px 16px;}
+/* Fuera de las 24 h de WhatsApp: aviso + botón de plantilla en lugar del cuadro de texto */
+.composer-plantilla{align-items:center;flex-wrap:wrap;}
+.composer-aviso{flex:1;min-width:200px;font-size:12px;color:var(--slate);line-height:1.4;}
+.seg-alert-row{flex-wrap:wrap;}
 .composer-input:focus,.fld input:focus,.fld select:focus,.note-input:focus,.extra-add-form input:focus{outline:2px solid var(--navy-200);background:#fff;}
 
 /* Pestañas */

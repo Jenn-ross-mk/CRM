@@ -7,7 +7,7 @@ import { usarPlantilla } from '@/app/acciones/leads';
 import { TRAMOS_SEGUIMIENTO } from '@/lib/constantes';
 import type { PendienteSeguimiento } from '@/lib/datos';
 import { Iconos } from './iconos';
-import { useAccion, Vacio } from './ui';
+import { Toast, useAccion, Vacio } from './ui';
 
 ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip);
 
@@ -69,6 +69,7 @@ function FilaPendiente({ p, rutaLead, vendedor }: { p: PendienteSeguimiento; rut
         onClick={() => ejecutar(() => usarPlantilla(p.lead.id))}>
         {enviada ? 'Enviada ✓' : pendiente ? '…' : 'Plantilla'}
       </button>
+      {resultado && !resultado.ok && <div style={{ flexBasis: '100%' }}><Toast resultado={resultado} /></div>}
     </div>
   );
 }

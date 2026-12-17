@@ -2,7 +2,7 @@
 
 import { refresh } from 'next/cache';
 import { contexto, error, ok, texto } from '@/lib/acciones';
-import { CANALES_MANUALES, FORMAS_PAGO, MOTIVOS_CIERRE, PLANTILLA_SEGUIMIENTO, SECTORES_VENTA, etiquetaMotivoCierre, ordenFinal } from '@/lib/constantes';
+import { CANALES_MANUALES, ETIQUETA_CANAL, FORMAS_PAGO, MOTIVOS_CIERRE, PLANTILLA_SEGUIMIENTO, SECTORES_VENTA, WEBHOOK_ENVIO_N8N, dentroDeVentanaWhatsapp, etiquetaMotivoCierre } from '@/lib/constantes';
 import { crearClienteAdmin } from '@/lib/supabase/server';
 import type { Canal, EtapaPipeline, Lead, MotivoCierre, Prioridad, Resultado, Sector } from '@/lib/tipos';
 
@@ -14,42 +14,71 @@ async function etapasDelSector(supabase: Supabase, sector: Sector | null): Promi
   return (data ?? []) as EtapaPipeline[];
 }
 
+type DatosEnvio = { canal: Canal; telefono: string | null; ultima_interaccion: string | null; sector: Sector | null; etapa_id: number | null };
+
+/** Guarda un mensaje del vendedor como pendiente y le avisa a n8n para que lo mande a WhatsApp en el momento. */
+async function guardarYEnviar(supabase: Supabase, usuarioId: number, leadId: number, datos: DatosEnvio, tipo: 'texto' | 'plantilla', contenido: string): Promise<Resultado> {
+  const { data: mensaje, error: e } = await supabase.from('mensajes').insert({
+    lead_id: leadId,
+    direccion: 'saliente',
+    autor_tipo: 'vendedor',
+    autor_usuario_id: usuarioId,
+    tipo,
+    contenido,
+    estado_envio: 'pendiente',
+  }).select('id').single<{ id: number }>();
+  if (e || !mensaje) return error(e ?? 'No se pudo guardar el mensaje.');
+
+  // Si el aviso no llega (n8n caído o lento), n8n igual revisa los pendientes cada 5 minutos.
+  await fetch(WEBHOOK_ENVIO_N8N, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ mensaje_id: mensaje.id }),
+    signal: AbortSignal.timeout(5000),
+  }).catch(() => undefined);
+
+  // La primera respuesta pasa el lead de "Nuevo" a "Contactado".
+  const etapas = await etapasDelSector(supabase, datos.sector);
+  const actual = etapas.find((x) => x.id === datos.etapa_id)?.orden ?? 1;
+  const contactado = etapas.find((x) => x.orden === 2);
+  if (actual <= 1 && contactado) await supabase.from('leads').update({ etapa_id: contactado.id }).eq('id', leadId);
+  refresh();
+  return ok();
+}
+
+async function datosEnvio(supabase: Supabase, leadId: number) {
+  const { data } = await supabase.from('bandeja').select('canal, telefono, ultima_interaccion, sector, etapa_id').eq('id', leadId).maybeSingle<DatosEnvio>();
+  return data;
+}
+
 /**
- * Mensaje escrito por el vendedor. Queda con estado_envio = 'pendiente': el CRM no lo manda a
- * WhatsApp/Meta; lo envía n8n. Al guardarse, el trigger pasa el lead a modo 'humano' (el bot deja de responder).
+ * Mensaje escrito por el vendedor. Se envía por WhatsApp (lo manda n8n). Al guardarse, el trigger pasa el
+ * lead a modo 'humano' (el bot deja de responder). WhatsApp solo acepta texto libre dentro de las 24 horas
+ * del último mensaje del cliente; después hay que usar la plantilla de seguimiento.
  */
 export async function enviarMensaje(leadId: number, cuerpo: string): Promise<Resultado> {
   const contenido = cuerpo.trim();
   if (!contenido) return error('Escribí un mensaje.');
   const { supabase, usuario } = await contexto();
-  const { error: e } = await supabase.from('mensajes').insert({
-    lead_id: leadId,
-    direccion: 'saliente',
-    autor_tipo: 'vendedor',
-    autor_usuario_id: usuario.id,
-    tipo: 'texto',
-    contenido,
-    estado_envio: 'pendiente',
-  });
-  if (e) return error(e);
-
-  // La primera respuesta pasa el lead de "Nuevo" a "Contactado".
-  const { data: lead } = await supabase.from('leads').select('sector, etapa_id').eq('id', leadId).single<Pick<Lead, 'sector' | 'etapa_id'>>();
-  if (lead) {
-    const etapas = await etapasDelSector(supabase, lead.sector);
-    const actual = etapas.find((x) => x.id === lead.etapa_id)?.orden ?? 1;
-    const contactado = etapas.find((x) => x.orden === 2);
-    if (actual <= 1 && contactado) await supabase.from('leads').update({ etapa_id: contactado.id }).eq('id', leadId);
+  const datos = await datosEnvio(supabase, leadId);
+  if (!datos) return error('No se encontró el lead.');
+  if (datos.canal !== 'whatsapp') {
+    return error(`Este cliente no escribió por WhatsApp (${ETIQUETA_CANAL[datos.canal] ?? datos.canal}). Por WhatsApp solo se le puede mandar la plantilla de seguimiento.`);
   }
-  refresh();
-  return ok();
+  if (!dentroDeVentanaWhatsapp(datos.ultima_interaccion)) {
+    return error('Pasaron más de 24 horas desde el último mensaje del cliente. WhatsApp solo deja escribirle con la plantilla de seguimiento.');
+  }
+  return guardarYEnviar(supabase, usuario.id, leadId, datos, 'texto', contenido);
 }
 
+/** Plantilla de seguimiento aprobada en Meta: se puede mandar en cualquier momento a un cliente con celular. */
 export async function usarPlantilla(leadId: number): Promise<Resultado> {
-  const { supabase } = await contexto();
-  const { data: lead } = await supabase.from('bandeja').select('nombre').eq('id', leadId).single<{ nombre: string }>();
-  if (!lead) return error('No se encontró el lead.');
-  return enviarMensaje(leadId, PLANTILLA_SEGUIMIENTO(lead.nombre));
+  const { supabase, usuario } = await contexto();
+  const datos = await datosEnvio(supabase, leadId);
+  if (!datos) return error('No se encontró el lead.');
+  if (!datos.telefono) return error('Este cliente no tiene un celular cargado. Agregalo en sus datos para poder mandarle la plantilla.');
+  const r = await guardarYEnviar(supabase, usuario.id, leadId, datos, 'plantilla', PLANTILLA_SEGUIMIENTO);
+  return r.ok ? ok('Plantilla enviada.') : r;
 }
 
 /** Marca la conversación como leída sin refrescar la vista (la lista se reordena en la próxima navegación). */
@@ -143,37 +172,14 @@ export async function actualizarPerfilCliente(leadId: number, fd: FormData): Pro
 /**
  * Cambia la etapa del pipeline (orden 1..N del sector del lead). Al llegar a la última etapa se
  * registra la venta automáticamente; si se desmarca, se elimina la venta generada desde el lead.
+ * Lo hace la base en una sola operación: si la venta no se puede crear o borrar, la etapa no cambia.
  */
 export async function cambiarEtapa(leadId: number, orden: number): Promise<Resultado> {
-  const { supabase, usuario } = await contexto();
-  const { data: lead } = await supabase.from('bandeja').select('*').eq('id', leadId).single();
-  if (!lead) return error('No se encontró el lead.');
-  const etapas = await etapasDelSector(supabase, lead.sector);
-  const etapa = etapas.find((x) => x.orden === orden);
-  if (!etapa) return error('Este lead no tiene un sector con pipeline (convencional o plan de ahorro).');
-
-  const { error: e1 } = await supabase.from('leads').update({ etapa_id: etapa.id }).eq('id', leadId);
-  if (e1) return error(e1);
-
-  const esFinal = orden === ordenFinal(etapas, lead.sector);
-  if (esFinal) {
-    const { data: existente } = await supabase.from('ventas').select('id').eq('lead_id', leadId).limit(1).maybeSingle();
-    if (!existente) {
-      const { error: e2 } = await supabase.from('ventas').insert({
-        cliente_nombre: lead.nombre,
-        vehiculo: lead.vehiculo_interes || 'A definir',
-        vendedor_id: lead.vendedor_id ?? usuario.id,
-        sucursal_id: lead.sucursal_id,
-        sector: lead.sector,
-        lead_id: lead.id,
-      });
-      if (e2) return error(e2);
-    }
-  } else {
-    await supabase.from('ventas').delete().eq('lead_id', leadId);
-  }
+  const { supabase } = await contexto();
+  const { data, error: e } = await supabase.rpc('cambiar_etapa_lead', { p_lead_id: leadId, p_orden: orden });
+  if (e) return error(e);
   refresh();
-  return ok(esFinal ? 'Venta registrada.' : undefined);
+  return ok(data === 'venta' ? 'Venta registrada.' : undefined);
 }
 
 /** Asigna o reasigna un lead a mano (admin o supervisor). Queda registrado en asignaciones e historial. */

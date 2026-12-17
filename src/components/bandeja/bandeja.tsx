@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from 'react';
-import { enviarMensaje, marcarLeido, reabrirLead } from '@/app/acciones/leads';
-import { ETIQUETA_CANAL, ETIQUETA_ESTADO_LEAD, etiquetaMotivoCierre, etiquetaSector } from '@/lib/constantes';
+import { enviarMensaje, marcarLeido, reabrirLead, usarPlantilla } from '@/app/acciones/leads';
+import { ETIQUETA_CANAL, ETIQUETA_ESTADO_LEAD, dentroDeVentanaWhatsapp, etiquetaMotivoCierre, etiquetaSector } from '@/lib/constantes';
 import type { DetalleLead } from '@/lib/datos';
 import { fechaCorta, horaBandeja, horaLocal } from '@/lib/fechas';
 import { crearClienteNavegador } from '@/lib/supabase/client';
@@ -200,7 +200,10 @@ function Conversacion({ detalle, modo, yo, porId, sucursal, onVolver, onInfo, on
   const [cerrando, setCerrando] = useState(false);
   const { pendiente, resultado, ejecutar } = useAccion();
   const reabrir = useAccion();
+  const plantilla = useAccion();
   const cerrado = lead.estado === 'cerrado';
+  // WhatsApp solo acepta texto libre dentro de las 24 horas del último mensaje del cliente; después, la plantilla.
+  const soloPlantilla = lead.canal !== 'whatsapp' || !dentroDeVentanaWhatsapp(lead.ultima_interaccion);
   const fin = useRef<HTMLDivElement>(null);
 
   useEffect(() => { fin.current?.scrollIntoView({ block: 'end' }); }, [mensajes.length, lead.id]);
@@ -256,10 +259,24 @@ function Conversacion({ detalle, modo, yo, porId, sucursal, onVolver, onInfo, on
         <div ref={fin} />
       </div>
       {resultado && !resultado.ok && <div className="toast toast-error" style={{ margin: '0 22px 10px' }}>{resultado.error}</div>}
-      <form className="composer" onSubmit={(e) => { e.preventDefault(); enviar(); }}>
-        <input className="composer-input" placeholder="Escribir un mensaje…" value={texto} onChange={(e) => setTexto(e.target.value)} aria-label="Mensaje" />
-        <button className="send-btn" disabled={pendiente || !texto.trim()}>{pendiente ? 'Enviando…' : 'Enviar'}</button>
-      </form>
+      {soloPlantilla ? (
+        <div className="composer composer-plantilla">
+          <span className="composer-aviso">
+            {lead.canal === 'whatsapp'
+              ? 'Pasaron más de 24 horas desde el último mensaje del cliente: WhatsApp solo deja escribirle con la plantilla de seguimiento.'
+              : 'Este cliente no escribió por WhatsApp: solo se le puede mandar la plantilla de seguimiento.'}
+          </span>
+          <button className="send-btn" disabled={plantilla.pendiente} onClick={() => plantilla.ejecutar(() => usarPlantilla(lead.id))}>
+            {plantilla.pendiente ? 'Enviando…' : 'Enviar plantilla'}
+          </button>
+          <Toast resultado={plantilla.resultado?.ok ? null : plantilla.resultado} />
+        </div>
+      ) : (
+        <form className="composer" onSubmit={(e) => { e.preventDefault(); enviar(); }}>
+          <input className="composer-input" placeholder="Escribir un mensaje…" value={texto} onChange={(e) => setTexto(e.target.value)} aria-label="Mensaje" />
+          <button className="send-btn" disabled={pendiente || !texto.trim()}>{pendiente ? 'Enviando…' : 'Enviar'}</button>
+        </form>
+      )}
     </div>
   );
 }
@@ -307,16 +324,17 @@ function ArchivoMensaje({ m }: { m: Mensaje }) {
 function Burbuja({ m, autor }: { m: Mensaje; autor?: Usuario }) {
   const saliente = m.direccion === 'saliente';
   const hora = horaBandeja(m.creado_en) === horaLocal(m.creado_en) ? horaLocal(m.creado_en) : `${horaBandeja(m.creado_en)} · ${horaLocal(m.creado_en)}`;
-  const estado = m.autor_tipo === 'vendedor' && m.estado_envio === 'pendiente' ? ' · pendiente de envío' : m.estado_envio === 'fallido' ? ' · no se pudo enviar' : '';
+  const estado = m.autor_tipo === 'vendedor' && (m.estado_envio === 'pendiente' || m.estado_envio === 'enviando') ? ' · enviando…'
+    : m.estado_envio === 'fallido' ? ' · no se pudo enviar' : '';
   return (
     <div className={`msg-row ${saliente ? 'msg-row-out' : 'msg-row-in'}`}>
       {m.autor_tipo === 'bot' && <div className="avatar avatar-mini avatar-bot" title="Bot">{Iconos.bot}</div>}
       {m.autor_tipo === 'vendedor' && <Avatar mini nombre={autor?.nombre ?? '?'} foto={autor?.foto_url} />}
       <div className={`msg ${saliente ? 'msg-out' : 'msg-in'}${m.autor_tipo === 'bot' ? ' msg-bot' : ''}`}>
         {m.autor_tipo === 'vendedor' && autor && <div className="msg-author">{autor.nombre}</div>}
-        {m.tipo !== 'texto' && <ArchivoMensaje m={m} />}
+        {m.tipo !== 'texto' && m.tipo !== 'plantilla' && <ArchivoMensaje m={m} />}
         {m.contenido}
-        <div className="msg-time">{hora}{estado}</div>
+        <div className="msg-time">{hora}{m.tipo === 'plantilla' ? ' · plantilla' : ''}{estado}</div>
       </div>
     </div>
   );
