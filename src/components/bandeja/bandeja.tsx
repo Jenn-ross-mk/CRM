@@ -460,20 +460,27 @@ function ArchivoMensaje({ m }: { m: Mensaje }) {
     };
   }, [ruta, enCarpeta]);
 
-  if (!enlace) return <div className="msg-media">[{m.tipo}]</div>;
+  // Nombre del archivo: lo último de la ruta, sin el número que se le agrega al subirlo ("1734-cotizacion.pdf").
+  const ultimo = (ruta ?? '').split('?')[0].split('/').pop() ?? '';
+  let nombre = ultimo;
+  try { nombre = decodeURIComponent(ultimo); } catch { /* nombre con caracteres raros: se muestra tal cual */ }
+  nombre = nombre.replace(/^\d+-/, '') || 'Archivo';
   if (m.tipo === 'imagen') {
+    if (!enlace) return <div className="msg-media">Cargando imagen…</div>;
     return (
       <a href={enlace} target="_blank" rel="noreferrer">
         {/* eslint-disable-next-line @next/next/no-img-element -- enlace temporal de Supabase, no pasa por next/image */}
-        <img src={enlace} alt="Imagen enviada por el cliente" className="msg-img" />
+        <img src={enlace} alt={nombre} className="msg-img" />
       </a>
     );
   }
-  if (m.tipo === 'audio') return <audio controls src={enlace} className="msg-audio" />;
+  if (m.tipo === 'audio') return enlace ? <audio controls src={enlace} className="msg-audio" /> : <div className="msg-media">Cargando audio…</div>;
   return (
-    <div className="msg-media">
-      <a href={enlace} target="_blank" rel="noreferrer">[{m.tipo}]</a>
-    </div>
+    <a className="msg-archivo" href={enlace ?? undefined} target="_blank" rel="noreferrer" aria-disabled={!enlace}>
+      <span className="msg-archivo-icono">{Iconos.clip}</span>
+      <span className="msg-archivo-nombre">{nombre}</span>
+      <span className="msg-archivo-abrir">{enlace ? 'Abrir' : '…'}</span>
+    </a>
   );
 }
 
