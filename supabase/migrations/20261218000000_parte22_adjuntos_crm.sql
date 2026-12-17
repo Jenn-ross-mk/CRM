@@ -1,9 +1,11 @@
--- Parte 22: el vendedor puede adjuntar archivos (fotos y documentos) desde el chat del CRM.
+-- Parte 22: el vendedor puede adjuntar archivos (fotos y documentos) desde el chat del CRM,
+-- y las notas internas aparecen al momento en el chat de los demás usuarios.
 --   1. Desde el CRM se pueden subir archivos a la carpeta privada "mensajes", solo dentro de
 --      crm/<id del lead>/ y solo de un lead que el usuario puede ver.
 --   2. Un mensaje del vendedor solo puede apuntar a un archivo de esa carpeta de su lead
 --      (así nadie puede "pedir prestado" un archivo de otra conversación).
 --   3. crm_tomar_envios() también devuelve el archivo, para que n8n lo mande por WhatsApp.
+--   4. Las notas internas llegan al momento al CRM abierto (Supabase Realtime), como los mensajes.
 --
 -- Resultado esperado: "Success. No rows returned".
 
@@ -71,3 +73,11 @@ end;
 $$;
 revoke execute on function public.crm_tomar_envios(bigint) from public, anon, authenticated;
 grant execute on function public.crm_tomar_envios(bigint) to service_role;
+
+-- 4. Notas internas en vivo (si ya estaban agregadas, no hace nada).
+do $$
+begin
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'notas') then
+    alter publication supabase_realtime add table public.notas;
+  end if;
+end $$;

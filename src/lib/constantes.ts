@@ -117,7 +117,7 @@ export const VENTANA_WHATSAPP_MS = 24 * 60 * 60 * 1000;
 export const dentroDeVentanaWhatsapp = (ultimaInteraccion: string | null) =>
   !!ultimaInteraccion && Date.now() - Date.parse(ultimaInteraccion) < VENTANA_WHATSAPP_MS;
 
-/** Archivos que se pueden adjuntar desde el chat (los límites son los de WhatsApp, más chicos para los documentos). */
+/** Archivos que se pueden adjuntar desde el chat. Los límites son los de WhatsApp (las fotos más pesadas se achican antes de mandarlas). */
 export const ADJUNTOS = {
   imagen: { tipos: ['image/jpeg', 'image/png'], maxMb: 5 },
   documento: {
@@ -127,7 +127,7 @@ export const ADJUNTOS = {
       'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       'application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
     ],
-    maxMb: 16,
+    maxMb: 100,
   },
 } as const;
 export const tipoAdjunto = (mime: string): 'imagen' | 'documento' | null =>

@@ -6,7 +6,7 @@ import { useEffect } from 'react';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 
 /**
- * Mantiene la bandeja al día sin recargar: cuando entra o sale un mensaje, o cambia un lead
+ * Mantiene la bandeja al día sin recargar: cuando entra o sale un mensaje, se agrega una nota interna o cambia un lead
  * (asignación, estado, ficha), vuelve a pedir los datos al servidor (Supabase Realtime + router.refresh).
  * Solo llegan los cambios de los leads que el usuario puede ver (RLS). Varios cambios seguidos
  * se juntan en una sola actualización.
@@ -32,6 +32,7 @@ export function useBandejaEnVivo() {
         .channel('bandeja-en-vivo')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'mensajes' }, actualizar)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'leads' }, actualizar)
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notas' }, actualizar)
         .subscribe();
     });
 

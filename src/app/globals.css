@@ -770,6 +770,16 @@ body{letter-spacing:-.015em;
 .composer-plantilla{align-items:center;flex-wrap:wrap;}
 .composer-aviso{flex:1;min-width:200px;font-size:12px;color:var(--slate);line-height:1.4;}
 .seg-alert-row{flex-wrap:wrap;}
+/* Notas internas en el chat (no las ve el cliente) */
+.composer-modos{display:flex;gap:6px;padding:8px 22px 0;}
+.composer-modo{border:none;background:none;font:inherit;font-size:11.5px;font-weight:600;color:var(--slate);padding:5px 11px;border-radius:999px;cursor:pointer;}
+.composer-modo.active{background:var(--navy-100);color:var(--navy-800);}
+.composer-modo-nota.active{background:#FFF4CC;color:#7A5B00;}
+.composer-nota .composer-input{background:#FFF9E3;}
+.composer-nota .send-btn{background:#7A5B00;}
+.msg-row-nota{align-self:center;}
+.msg-nota{background:#FFF4CC;color:#3D2E00;border:1px dashed #E0B94A;}
+.msg-nota .msg-author,.msg-nota .msg-time{color:#7A5B00;}
 /* Adjuntar archivos en el chat */
 .composer-con-adjunto{flex-wrap:wrap;align-items:center;}
 .composer-adjunto{flex-basis:100%;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--slate);}
