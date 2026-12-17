@@ -3,12 +3,12 @@
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from 'react';
-import { enviarMensaje, marcarLeido, reabrirLead, usarPlantilla } from '@/app/acciones/leads';
-import { ETIQUETA_CANAL, ETIQUETA_ESTADO_LEAD, dentroDeVentanaWhatsapp, etiquetaMotivoCierre, etiquetaSector } from '@/lib/constantes';
+import { agregarNota, enviarArchivo, enviarMensaje, marcarLeido, reabrirLead, usarPlantilla } from '@/app/acciones/leads';
+import { ADJUNTOS, ETIQUETA_CANAL, ETIQUETA_ESTADO_LEAD, dentroDeVentanaWhatsapp, etiquetaMotivoCierre, etiquetaSector, tipoAdjunto } from '@/lib/constantes';
 import type { DetalleLead } from '@/lib/datos';
 import { fechaCorta, horaBandeja, horaLocal } from '@/lib/fechas';
 import { crearClienteNavegador } from '@/lib/supabase/client';
-import type { EtapaPipeline, Etiqueta, LeadBandeja, Mensaje, Sucursal, Usuario } from '@/lib/tipos';
+import type { EtapaPipeline, Etiqueta, LeadBandeja, Mensaje, Nota, Resultado, Sucursal, Usuario } from '@/lib/tipos';
 import { Iconos } from '../iconos';
 import { FormCerrarLead } from '../cerrar-lead';
 import { Avatar, Toast, useAccion } from '../ui';
@@ -195,8 +195,18 @@ function Conversacion({ detalle, modo, yo, porId, sucursal, onVolver, onInfo, on
   detalle: DetalleLead; modo: 'vendedor' | 'gestion'; yo: Usuario; porId: Map<number, Usuario>; sucursal: string;
   onVolver: () => void; onInfo: () => void; onCerrado: () => void;
 }) {
-  const { lead, mensajes } = detalle;
+  const { lead, mensajes, notas } = detalle;
+  // Mensajes y notas internas en una sola línea de tiempo.
+  const linea = useMemo(() => [
+    ...mensajes.map((m) => ({ clave: `m${m.id}`, cuando: m.creado_en, m, n: null })),
+    ...notas.map((n) => ({ clave: `n${n.id}`, cuando: n.creado_en, m: null, n })),
+  ].sort((a, b) => a.cuando.localeCompare(b.cuando)), [mensajes, notas]);
+  const [modoNota, setModoNota] = useState(false);
+  const [textoNota, setTextoNota] = useState('');
+  const nota = useAccion();
   const [texto, setTexto] = useState('');
+  const [archivo, setArchivo] = useState<File | null>(null);
+  const elegirArchivo = useRef<HTMLInputElement>(null);
   const [cerrando, setCerrando] = useState(false);
   const { pendiente, resultado, ejecutar } = useAccion();
   const reabrir = useAccion();
@@ -206,10 +216,15 @@ function Conversacion({ detalle, modo, yo, porId, sucursal, onVolver, onInfo, on
   const soloPlantilla = lead.canal !== 'whatsapp' || !dentroDeVentanaWhatsapp(lead.ultima_interaccion);
   const fin = useRef<HTMLDivElement>(null);
 
-  useEffect(() => { fin.current?.scrollIntoView({ block: 'end' }); }, [mensajes.length, lead.id]);
+  useEffect(() => { fin.current?.scrollIntoView({ block: 'end' }); }, [linea.length, lead.id]);
 
   const enviar = () => {
     const t = texto;
+    if (archivo) {
+      const a = archivo;
+      ejecutar(() => subirYEnviarArchivo(lead.id, a, t), (r) => { if (r.ok) { setTexto(''); setArchivo(null); } });
+      return;
+    }
     if (!t.trim()) return;
     ejecutar(() => enviarMensaje(lead.id, t), (r) => r.ok && setTexto(''));
   };
@@ -254,12 +269,29 @@ function Conversacion({ detalle, modo, yo, porId, sucursal, onVolver, onInfo, on
         </div>
       )}
       <div className="messages">
-        {mensajes.map((m) => <Burbuja key={m.id} m={m} autor={m.autor_usuario_id ? porId.get(m.autor_usuario_id) : undefined} />)}
-        {!mensajes.length && <div className="empty-slots">Todavía no hay mensajes en esta conversación.</div>}
+        {linea.map((x) => x.m
+          ? <Burbuja key={x.clave} m={x.m} autor={x.m.autor_usuario_id ? porId.get(x.m.autor_usuario_id) : undefined} />
+          : <NotaInterna key={x.clave} n={x.n!} autor={x.n!.usuario_id ? porId.get(x.n!.usuario_id) : undefined} />)}
+        {!linea.length && <div className="empty-slots">Todavía no hay mensajes en esta conversación.</div>}
         <div ref={fin} />
       </div>
       {resultado && !resultado.ok && <div className="toast toast-error" style={{ margin: '0 22px 10px' }}>{resultado.error}</div>}
-      {soloPlantilla ? (
+      <div className="composer-modos" role="tablist" aria-label="Qué escribir">
+        <button type="button" role="tab" aria-selected={!modoNota} className={`composer-modo${modoNota ? '' : ' active'}`} onClick={() => setModoNota(false)}>Mensaje al cliente</button>
+        <button type="button" role="tab" aria-selected={modoNota} className={`composer-modo composer-modo-nota${modoNota ? ' active' : ''}`} onClick={() => setModoNota(true)}>Nota interna</button>
+      </div>
+      {modoNota ? (
+        <form className="composer composer-nota" onSubmit={(e) => {
+          e.preventDefault();
+          const t = textoNota;
+          if (t.trim()) nota.ejecutar(() => agregarNota(lead.id, t), (r) => r.ok && setTextoNota(''));
+        }}>
+          <input className="composer-input" placeholder="Nota interna: la ven solo los usuarios del CRM, nunca el cliente…" value={textoNota}
+            onChange={(e) => setTextoNota(e.target.value)} aria-label="Nota interna" />
+          <button className="send-btn" disabled={nota.pendiente || !textoNota.trim()}>{nota.pendiente ? 'Guardando…' : 'Guardar nota'}</button>
+          <Toast resultado={nota.resultado?.ok ? null : nota.resultado} />
+        </form>
+      ) : soloPlantilla ? (
         <div className="composer composer-plantilla">
           <span className="composer-aviso">
             {lead.canal === 'whatsapp'
@@ -272,13 +304,78 @@ function Conversacion({ detalle, modo, yo, porId, sucursal, onVolver, onInfo, on
           <Toast resultado={plantilla.resultado?.ok ? null : plantilla.resultado} />
         </div>
       ) : (
-        <form className="composer" onSubmit={(e) => { e.preventDefault(); enviar(); }}>
-          <input className="composer-input" placeholder="Escribir un mensaje…" value={texto} onChange={(e) => setTexto(e.target.value)} aria-label="Mensaje" />
-          <button className="send-btn" disabled={pendiente || !texto.trim()}>{pendiente ? 'Enviando…' : 'Enviar'}</button>
+        <form className="composer composer-con-adjunto" onSubmit={(e) => { e.preventDefault(); enviar(); }}>
+          {archivo && (
+            <div className="composer-adjunto">
+              {Iconos.clip}<span>{archivo.name} · {(archivo.size / 1048576).toFixed(1)} MB</span>
+              <button type="button" className="btn-link" onClick={() => setArchivo(null)} aria-label="Quitar archivo">Quitar</button>
+            </div>
+          )}
+          <button type="button" className="composer-clip" title="Adjuntar foto o documento" aria-label="Adjuntar archivo"
+            disabled={pendiente} onClick={() => elegirArchivo.current?.click()}>{Iconos.clip}</button>
+          <input ref={elegirArchivo} type="file" hidden accept={[...ADJUNTOS.imagen.tipos, ...ADJUNTOS.documento.tipos].join(',')}
+            onChange={(e) => { setArchivo(e.target.files?.[0] ?? null); e.target.value = ''; }} />
+          <input className="composer-input" placeholder={archivo ? 'Agregá un texto (opcional)…' : 'Escribir un mensaje…'} value={texto}
+            onChange={(e) => setTexto(e.target.value)} aria-label="Mensaje" />
+          <button className="send-btn" disabled={pendiente || (!archivo && !texto.trim())}>{pendiente ? 'Enviando…' : 'Enviar'}</button>
         </form>
       )}
     </div>
   );
+}
+
+/** Nota interna dentro del chat: la ven solo los usuarios del CRM. */
+function NotaInterna({ n, autor }: { n: Nota; autor?: Usuario }) {
+  const hora = horaBandeja(n.creado_en) === horaLocal(n.creado_en) ? horaLocal(n.creado_en) : `${horaBandeja(n.creado_en)} · ${horaLocal(n.creado_en)}`;
+  return (
+    <div className="msg-row msg-row-nota">
+      <div className="msg msg-nota">
+        <div className="msg-author">Nota interna · {autor?.nombre ?? 'Usuario eliminado'}</div>
+        {n.texto}
+        <div className="msg-time">{hora} · no la ve el cliente</div>
+      </div>
+    </div>
+  );
+}
+
+/** WhatsApp acepta fotos de hasta 5 MB: si pesa más, se achica en el navegador (JPG) hasta que entre. */
+async function achicarFoto(archivo: File, maxBytes: number): Promise<File | null> {
+  const imagen = await createImageBitmap(archivo);
+  let lado = 2560;
+  for (let intento = 0; intento < 5; intento++) {
+    const escala = Math.min(1, lado / Math.max(imagen.width, imagen.height));
+    const lienzo = document.createElement('canvas');
+    lienzo.width = Math.round(imagen.width * escala);
+    lienzo.height = Math.round(imagen.height * escala);
+    const ctx = lienzo.getContext('2d');
+    if (!ctx) return null;
+    ctx.fillStyle = '#fff'; // fondo blanco para los PNG con transparencia
+    ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+    ctx.drawImage(imagen, 0, 0, lienzo.width, lienzo.height);
+    const blob = await new Promise<Blob | null>((r) => lienzo.toBlob(r, 'image/jpeg', 0.85));
+    if (blob && blob.size <= maxBytes) return new File([blob], archivo.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+    lado = Math.round(lado * 0.75);
+  }
+  return null;
+}
+
+/** Sube el archivo a la carpeta privada del lead (crm/<lead>/) y lo manda por WhatsApp con el texto como pie. */
+async function subirYEnviarArchivo(leadId: number, original: File, pie: string): Promise<Resultado> {
+  const tipo = tipoAdjunto(original.type);
+  if (!tipo) return { ok: false, error: 'Ese tipo de archivo no se puede mandar por WhatsApp. Usá una foto (JPG o PNG) o un documento (PDF, Word, Excel, PowerPoint).' };
+  const maxBytes = ADJUNTOS[tipo].maxMb * 1048576;
+  let archivo = original;
+  if (archivo.size > maxBytes && tipo === 'imagen') {
+    const chica = await achicarFoto(archivo, maxBytes);
+    if (!chica) return { ok: false, error: 'No se pudo achicar la foto para mandarla por WhatsApp.' };
+    archivo = chica;
+  }
+  if (archivo.size > maxBytes) return { ok: false, error: `El archivo pesa más de ${ADJUNTOS[tipo].maxMb} MB, el máximo que acepta WhatsApp para documentos.` };
+  const nombre = archivo.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.-]+/g, '_').slice(-80) || 'archivo';
+  const ruta = `crm/${leadId}/${Date.now()}-${nombre}`;
+  const { error: e } = await crearClienteNavegador().storage.from('mensajes').upload(ruta, archivo, { contentType: archivo.type });
+  if (e) return { ok: false, error: `No se pudo subir el archivo: ${e.message}` };
+  return enviarArchivo(leadId, ruta, archivo.type, pie);
 }
 
 /**
