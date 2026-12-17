@@ -3,7 +3,7 @@ import { crearClienteServidor } from './supabase/server';
 import { TRAMOS_SEGUIMIENTO, ordenEtapa, ordenFinal } from './constantes';
 import { diasDesde, fechaLocal, fechaMasDias, instanteLocal, msHaceDias } from './fechas';
 import { COLUMNAS_LEAD_PANEL, type Agenda, type LeadPanel } from './panel';
-import type { Alerta, EntradaHistorial, EtapaPipeline, Etiqueta, Horario, LeadBandeja, Mensaje, Nota, Notificacion, Reagendamiento, Sucursal, Turno, Usuario, Venta } from './tipos';
+import type { Alerta, EntradaHistorial, EtapaPipeline, Etiqueta, Horario, LeadBandeja, LeadEnLista, Mensaje, Nota, Notificacion, Reagendamiento, Sucursal, Turno, Usuario, Venta } from './tipos';
 
 export interface DetalleLead {
   lead: LeadBandeja;
@@ -46,7 +46,7 @@ export async function listarEtiquetas(): Promise<Etiqueta[]> {
 }
 
 /** Leads visibles para el usuario (RLS), con filtros opcionales. */
-export async function listarBandeja(filtros: { vendedorId?: number | null; sinAsignar?: boolean; q?: string }): Promise<LeadBandeja[]> {
+export async function listarBandeja(filtros: { vendedorId?: number | null; sinAsignar?: boolean; q?: string }): Promise<LeadEnLista[]> {
   const supabase = await crearClienteServidor();
   // Los chats cerrados no se listan: se ven en el Panel general.
   let query = supabase.from('bandeja').select('*').neq('estado', 'cerrado').order('ultimo_mensaje_en', { ascending: false }).limit(500);
@@ -57,7 +57,14 @@ export async function listarBandeja(filtros: { vendedorId?: number | null; sinAs
     if (q) query = query.or(`nombre.ilike.%${q}%,telefono.ilike.%${q}%,canal_id.ilike.%${q}%`);
   }
   const { data } = await query;
-  return (data ?? []) as LeadBandeja[];
+  const leads = (data ?? []) as LeadBandeja[];
+  // Etiquetas de los leads de la lista, para mostrarlas en cada conversación y poder filtrar por ellas.
+  const porLead = new Map<number, number[]>();
+  if (leads.length) {
+    const { data: filas } = await supabase.from('lead_etiquetas').select('lead_id, etiqueta_id').in('lead_id', leads.map((l) => l.id)).order('creado_en');
+    for (const f of (filas ?? []) as { lead_id: number; etiqueta_id: number }[]) porLead.set(f.lead_id, [...(porLead.get(f.lead_id) ?? []), f.etiqueta_id]);
+  }
+  return leads.map((l) => ({ ...l, etiqueta_ids: porLead.get(l.id) ?? [] }));
 }
 
 export async function detalleLead(id: number): Promise<DetalleLead | null> {

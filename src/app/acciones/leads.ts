@@ -2,7 +2,7 @@
 
 import { refresh } from 'next/cache';
 import { contexto, error, ok, texto } from '@/lib/acciones';
-import { CANALES_MANUALES, ETIQUETA_CANAL, FORMAS_PAGO, MOTIVOS_CIERRE, PLANTILLA_SEGUIMIENTO, SECTORES_VENTA, WEBHOOK_ENVIO_N8N, dentroDeVentanaWhatsapp, etiquetaMotivoCierre, tipoAdjunto } from '@/lib/constantes';
+import { CANALES_MANUALES, COLORES_ETIQUETA, ETIQUETA_CANAL, FORMAS_PAGO, MOTIVOS_CIERRE, PLANTILLA_SEGUIMIENTO, SECTORES_VENTA, WEBHOOK_ENVIO_N8N, dentroDeVentanaWhatsapp, etiquetaMotivoCierre, tipoAdjunto } from '@/lib/constantes';
 import { crearClienteAdmin } from '@/lib/supabase/server';
 import type { Canal, EtapaPipeline, Lead, MotivoCierre, Prioridad, Resultado, Sector } from '@/lib/tipos';
 
@@ -123,7 +123,11 @@ export async function agregarEtiqueta(leadId: number, nombre: string): Promise<R
   let { data: etiqueta } = await supabase.from('etiquetas').select('id').ilike('nombre', n.replace(/[%_\\]/g, '\\$&')).maybeSingle();
   if (!etiqueta) {
     if (!esAdmin) return error('Esa etiqueta no existe. Elegí una de la lista o pedile a un administrador que la cree.');
-    const { data, error: e } = await supabase.from('etiquetas').insert({ nombre: n }).select('id').single();
+    // Cada etiqueta nueva toma el color de la paleta que menos se usa.
+    const { data: usadas } = await supabase.from('etiquetas').select('color');
+    const usos = (c: string) => (usadas ?? []).filter((u) => u.color?.toLowerCase() === c.toLowerCase()).length;
+    const color = [...COLORES_ETIQUETA].sort((a, b) => usos(a) - usos(b))[0];
+    const { data, error: e } = await supabase.from('etiquetas').insert({ nombre: n, color }).select('id').single();
     if (e) return error(e);
     etiqueta = data;
   }

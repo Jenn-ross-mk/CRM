@@ -137,6 +137,15 @@ export const tipoAdjunto = (mime: string): 'imagen' | 'documento' | null =>
 /** Webhook de n8n ("V1 · Enviar mensajes del CRM") que manda a WhatsApp los mensajes del vendedor. Solo recibe el id del mensaje. */
 export const WEBHOOK_ENVIO_N8N = 'https://akar-webhookn8n.concesionariaakar.shop/webhook/bb156182-caa5-4f1f-837d-62628c743b99';
 
+// ---------- Etiquetas ----------
+
+/** Colores de las etiquetas (todos se leen bien con letra blanca). */
+export const COLORES_ETIQUETA = ['#1D4ED8', '#0E7490', '#047857', '#B45309', '#B91C1C', '#7E22CE', '#BE185D', '#475569'] as const;
+
+/** Color de una etiqueta: el que tiene guardado o, si no tiene, uno fijo de la paleta según su id. */
+export const colorEtiqueta = (e: { id: number; color: string | null }) =>
+  e.color && /^#[0-9a-f]{6}$/i.test(e.color) ? e.color : COLORES_ETIQUETA[e.id % COLORES_ETIQUETA.length];
+
 // ---------- Etapas del pipeline (vienen de la tabla etapas_pipeline) ----------
 
 /** Etapas de un sector ordenadas por `orden` (1 = Nuevo). */

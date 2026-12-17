@@ -107,6 +107,11 @@ export interface LeadBandeja extends Lead {
   ultimo_autor_tipo: AutorTipo | null;
 }
 
+/** Lead de la lista de la bandeja, con los ids de sus etiquetas (para mostrarlas y filtrar). */
+export interface LeadEnLista extends LeadBandeja {
+  etiqueta_ids: number[];
+}
+
 export interface Mensaje {
   id: number;
   lead_id: number;
