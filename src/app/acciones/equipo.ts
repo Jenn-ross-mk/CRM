@@ -7,9 +7,12 @@ import { SECTORES_VENTA } from '@/lib/constantes';
 import { crearClienteAdmin } from '@/lib/supabase/server';
 import type { EstadoUsuario, Resultado, Rol, Sector } from '@/lib/tipos';
 
-export async function cambiarEstado(estado: EstadoUsuario): Promise<void> {
+/** El vendedor cambia su estado. "Desconectado" no recibe leads; al pasar a Activo u Ocupado recibe lo que estaba en cola. */
+export async function cambiarEstado(estado: EstadoUsuario): Promise<Resultado> {
   const { supabase } = await contexto();
-  await supabase.rpc('cambiar_mi_estado', { p_estado: estado });
+  const { error: e } = await supabase.rpc('cambiar_mi_estado', { p_estado: estado });
+  if (e) return error(e);
+  return ok();
 }
 
 async function urlBase() {
@@ -67,6 +70,11 @@ export async function guardarUsuario(id: number | null, fd: FormData): Promise<R
     }
     const { error: e2 } = await admin.from('usuarios').update(datos).eq('id', id);
     if (e2) return error(e2.code === '23505' ? 'Ya existe un usuario con ese email.' : e2);
+    // Contraseña nueva para un usuario que ya tiene acceso (no depende del email de recuperación).
+    if (actual.auth_id && password) {
+      const { error: e3 } = await admin.auth.admin.updateUserById(actual.auth_id, { password });
+      if (e3) return error(`Se guardaron los datos, pero no la contraseña: ${e3.message}`);
+    }
     // Usuario cargado sin cuenta de login (por ejemplo, desde SQL): se le crea el acceso.
     if (!actual.auth_id && password) {
       const { error: e3 } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
@@ -95,7 +103,7 @@ export async function guardarUsuario(id: number | null, fd: FormData): Promise<R
     if (e5) return error(e5);
   }
   refresh();
-  return ok(id ? 'Cambios guardados.' : 'Usuario creado.');
+  return ok(id ? (password ? 'Cambios y contraseña guardados.' : 'Cambios guardados.') : 'Usuario creado.');
 }
 
 /**

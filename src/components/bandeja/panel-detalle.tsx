@@ -198,7 +198,7 @@ function TabActividad({ detalle, porId, etapas }: Props) {
             </button>
           </div>
         )}
-        <Toast resultado={plantilla.resultado?.ok ? { ok: true, mensaje: 'Plantilla registrada (pendiente de envío).' } : plantilla.resultado} />
+        <Toast resultado={plantilla.resultado} />
       </div>
       <div className="detail-block">
         <p className="detail-label">Notas internas</p>

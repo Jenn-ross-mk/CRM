@@ -4,6 +4,8 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { rutaInicio } from '@/lib/sesion';
+import { error, ok } from '@/lib/acciones';
+import type { Resultado } from '@/lib/tipos';
 
 export async function iniciarSesion(_prev: string | null, formData: FormData): Promise<string | null> {
   const email = String(formData.get('email') ?? '').trim();
@@ -14,16 +16,20 @@ export async function iniciarSesion(_prev: string | null, formData: FormData): P
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error || !data.user) return 'Email o contraseña incorrectos.';
 
-  const { data: usuario } = await supabase.from('usuarios').select('activo').eq('auth_id', data.user.id).maybeSingle<{ activo: boolean }>();
+  const { data: usuario } = await supabase.from('usuarios').select('activo, rol').eq('auth_id', data.user.id).maybeSingle<{ activo: boolean; rol: string }>();
   if (!usuario || !usuario.activo) {
     await supabase.auth.signOut();
     return usuario ? 'Tu usuario está dado de baja. Contactá a un administrador.' : 'Tu cuenta no está vinculada a ningún usuario del CRM. Contactá a un administrador.';
   }
+  // El vendedor que entra queda "Activo": empieza a recibir leads (y lo que esperaba en la cola) si está en su horario.
+  if (usuario.rol === 'vendedor') await supabase.rpc('cambiar_mi_estado', { p_estado: 'activo' });
   redirect(rutaInicio());
 }
 
 export async function cerrarSesion() {
   const supabase = await crearClienteServidor();
+  // Al salir deja de recibir leads (solo cambia algo si es vendedor).
+  await supabase.rpc('cambiar_mi_estado', { p_estado: 'desconectado' });
   await supabase.auth.signOut();
   redirect('/login');
 }
@@ -41,4 +47,15 @@ export async function solicitarRecuperacion(email: string): Promise<string> {
     return `No se pudo enviar el correo: ${error.message}`;
   }
   return 'Si el email está registrado, te enviamos un enlace para restablecer la contraseña.';
+}
+
+/** Cambia la contraseña del usuario logueado. */
+export async function cambiarMiPassword(fd: FormData): Promise<Resultado> {
+  const password = String(fd.get('password') ?? '');
+  if (password.length < 8) return error('La contraseña debe tener al menos 8 caracteres.');
+  if (password !== String(fd.get('confirmar') ?? '')) return error('Las contraseñas no coinciden.');
+  const supabase = await crearClienteServidor();
+  const { error: e } = await supabase.auth.updateUser({ password });
+  if (e) return error(e.code === 'same_password' ? 'La contraseña nueva tiene que ser distinta de la actual.' : e);
+  return ok('Contraseña cambiada. La próxima vez entrá con la nueva.');
 }

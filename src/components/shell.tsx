@@ -57,7 +57,7 @@ export function Shell({ usuario, sucursal, alertasHoy, notificaciones, children 
             {esBandeja && <Suspense><BuscadorLeads /></Suspense>}
             {usuario.rol === 'vendedor' && <SelectorEstado inicial={usuario.estado} />}
             <Notificaciones usuarioId={usuario.id} iniciales={notificaciones} rutaChat={rutaChat} />
-            <Avatar nombre={usuario.nombre} foto={usuario.foto_url} />
+            <Link href="/cuenta" title="Mi cuenta · cambiar contraseña" aria-label="Mi cuenta"><Avatar nombre={usuario.nombre} foto={usuario.foto_url} /></Link>
           </div>
         </header>
         <main className="page-body">{children}</main>
@@ -104,7 +104,14 @@ function SelectorEstado({ inicial }: { inicial: EstadoUsuario }) {
     <div className="status-toggle" role="radiogroup" aria-label="Estado">
       {opciones.map((o) => (
         <button key={o.valor} role="radio" aria-checked={estado === o.valor} className={`status-opt${estado === o.valor ? ' active' : ''}`}
-          onClick={() => { setEstado(o.valor); iniciar(() => cambiarEstado(o.valor)); }}>
+          onClick={() => {
+            const anterior = estado;
+            setEstado(o.valor);
+            iniciar(async () => {
+              const r = await cambiarEstado(o.valor);
+              if (!r.ok) { setEstado(anterior); alert(r.error); }
+            });
+          }}>
           {o.etiqueta}
         </button>
       ))}

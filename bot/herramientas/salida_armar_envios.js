@@ -1,6 +1,7 @@
 // Arma un envío a WhatsApp por cada mensaje que escribió el bot, en el mismo orden.
-// ID del número de WhatsApp que envía (hoy, el número de prueba de Meta).
-const NUMERO_ID = '1473438572522803';
+// Se responde desde el mismo número de WhatsApp al que escribió el cliente (lo informa Meta en el mensaje).
+const NUMERO_ID = String($('WhatsApp Trigger').first().json.metadata?.phone_number_id || '');
+if (!NUMERO_ID) throw new Error('El mensaje de WhatsApp no trae el número que lo recibió (metadata.phone_number_id).');
 
 const partes = $('Separar mensajes').all();
 const guardados = $input.all();
