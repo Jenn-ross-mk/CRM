@@ -1,4 +1,4 @@
-import type { LeadBandeja } from '@/lib/tipos';
+import type { LeadBandeja, LeadEnLista } from '@/lib/tipos';
 
 /**
  * Pestañas de la lista de conversaciones. El vendedor ve No leídos / Leídos; gestión, Mías / Sin asignar / Asignadas.
@@ -25,3 +25,7 @@ export const pasaFiltro = (l: LeadBandeja, filtro: FiltroBandeja, yoId: number) 
     case 'todas': return true;
   }
 };
+
+/** Filtro por etiqueta (parámetro "e" de la URL): sin etiqueta elegida, pasan todas las conversaciones. */
+export const etiquetaDesdeUrl = (e?: string | null) => Number(e) || null;
+export const pasaEtiqueta = (l: LeadEnLista, etiquetaId: number | null) => etiquetaId === null || l.etiqueta_ids.includes(etiquetaId);

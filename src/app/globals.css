@@ -862,3 +862,19 @@ body{letter-spacing:-.015em;
 .login-card .alert-btn{height:42px;font-size:13.5px;font-weight:700;margin-top:14px !important;box-shadow:0 10px 22px rgba(0,51,102,.24);}
 .login-card .btn-link{display:block;margin:18px auto 0 !important;font-size:12px;}
 @media (max-width:600px){.login-card{padding:28px 20px 22px;border-radius:20px;}.login-marca{max-width:140px;margin:4px auto 20px;}}
+
+/* Etiquetas: lista desplegable para agregar, filtro en la bandeja y etiquetas en cada conversación. */
+.tag-x{border:none;background:none;color:inherit;font:inherit;padding:0;}
+/* La lista se abre debajo de todas las etiquetas y ocupa el ancho del bloque (así no se sale del panel). */
+.tag-row{position:relative;}
+.tag-menu{position:absolute;z-index:30;top:calc(100% + 6px);left:0;right:0;background:var(--white);border:1px solid var(--silver);border-radius:10px;box-shadow:0 10px 30px rgba(15,23,42,.14);padding:10px;display:flex;flex-direction:column;gap:8px;}
+.tag-menu .tag-add-input{width:100%;box-sizing:border-box;}
+.tag-menu-lista{display:flex;flex-wrap:wrap;gap:6px;max-height:180px;overflow-y:auto;}
+.tag-opcion{border:none;cursor:pointer;font-family:inherit;}
+.tag-opcion:hover{filter:brightness(1.1);}
+.tag-menu-vacio{font-size:11px;color:var(--slate);}
+.tag-crear{text-align:left;font-size:11.5px;}
+.inbox-filtro{padding:8px 16px;border-bottom:1px solid var(--silver-light);}
+.inbox-etiqueta{width:100%;font:inherit;font-size:12px;font-weight:600;color:var(--navy-800);background:var(--white);border:1px solid var(--silver);border-radius:999px;padding:6px 10px;cursor:pointer;}
+.chat-etiqueta{font-size:9.5px;font-weight:700;color:#fff;border-radius:6px;padding:1px 6px;white-space:nowrap;max-width:90px;overflow:hidden;text-overflow:ellipsis;}
+.chat-badges{flex-wrap:wrap;}

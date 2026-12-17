@@ -7,7 +7,7 @@ import { AccionesAgenda } from '@/components/acciones-agenda';
 import { Toast, useAccion, Vacio } from '@/components/ui';
 import {
   ETIQUETA_CANAL, ETIQUETA_TIPO_TURNO, FORMAS_PAGO, TEMPERATURAS, TIPOS_VEHICULO, USOS,
-  etapasDe, etiquetaDe, etiquetaFormaPago, etiquetaMotivoCierre, etiquetaMotivoReagenda, etiquetaSector, ordenEtapa,
+  colorEtiqueta, etapasDe, etiquetaDe, etiquetaFormaPago, etiquetaMotivoCierre, etiquetaMotivoReagenda, etiquetaSector, ordenEtapa,
 } from '@/lib/constantes';
 import type { PerfilCliente } from '@/lib/datos';
 import { fechaCorta, fechaLarga, fechaLocal, fechaTurno, horaLocal } from '@/lib/fechas';
@@ -60,7 +60,7 @@ export function Perfil(props: Props) {
             <span className={`ptag ptag-bloque-${clasificacion.bloque}`}>{u.bloque}</span>
             {u.etiqueta !== u.bloque && <span className="ptag ptag-etiqueta">{u.etiqueta}</span>}
             <span className="pill pill-outline">{etiquetaSector(lead.sector)}</span>
-            {perfil.etiquetas.map((t) => <span key={t.id} className="pill pill-outline">{t.nombre}</span>)}
+            {perfil.etiquetas.map((t) => <span key={t.id} className="tag" style={{ background: colorEtiqueta(t), color: '#fff' }}>{t.nombre}</span>)}
           </div>
         </div>
         <Link className="alert-btn perfil-chat" href={rutaChat}>Abrir chat</Link>

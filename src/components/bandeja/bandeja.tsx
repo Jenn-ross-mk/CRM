@@ -4,22 +4,22 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import { agregarNota, enviarArchivo, enviarMensaje, marcarLeido, reabrirLead, usarPlantilla } from '@/app/acciones/leads';
-import { ADJUNTOS, ETIQUETA_CANAL, ETIQUETA_ESTADO_LEAD, dentroDeVentanaWhatsapp, etiquetaMotivoCierre, etiquetaSector, tipoAdjunto } from '@/lib/constantes';
+import { ADJUNTOS, ETIQUETA_CANAL, colorEtiqueta, ETIQUETA_ESTADO_LEAD, dentroDeVentanaWhatsapp, etiquetaMotivoCierre, etiquetaSector, tipoAdjunto } from '@/lib/constantes';
 import type { DetalleLead } from '@/lib/datos';
 import { fechaCorta, horaBandeja, horaLocal } from '@/lib/fechas';
 import { crearClienteNavegador } from '@/lib/supabase/client';
-import type { EtapaPipeline, Etiqueta, LeadBandeja, Mensaje, Nota, Resultado, Sucursal, Usuario } from '@/lib/tipos';
+import type { EtapaPipeline, Etiqueta, LeadBandeja, LeadEnLista, Mensaje, Nota, Resultado, Sucursal, Usuario } from '@/lib/tipos';
 import { Iconos } from '../iconos';
 import { FormCerrarLead } from '../cerrar-lead';
 import { Avatar, Toast, useAccion } from '../ui';
 import { FormNuevoLead } from './form-nuevo-lead';
 import { PanelDetalle } from './panel-detalle';
 import { useBandejaEnVivo } from './en-vivo';
-import { esSinAsignar, pasaFiltro, type FiltroBandeja } from './filtros-bandeja';
+import { esSinAsignar, etiquetaDesdeUrl, pasaEtiqueta, pasaFiltro, type FiltroBandeja } from './filtros-bandeja';
 
 export interface PropsBandeja {
   modo: 'vendedor' | 'gestion';
-  leads: LeadBandeja[];
+  leads: LeadEnLista[];
   filtro: FiltroBandeja;
   seleccionado: DetalleLead | null;
   usuarios: Usuario[];
@@ -46,7 +46,7 @@ const leerDetalleOculto = () => {
 };
 
 export function Bandeja(props: PropsBandeja) {
-  const { modo, leads, filtro, seleccionado, usuarios, sucursales, yo } = props;
+  const { modo, filtro, seleccionado, usuarios, sucursales, etiquetas, yo } = props;
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -59,11 +59,15 @@ export function Bandeja(props: PropsBandeja) {
 
   const porId = useMemo(() => new Map(usuarios.map((u) => [u.id, u])), [usuarios]);
   const sucursalNombre = useMemo(() => new Map(sucursales.map((s) => [s.id, s.nombre])), [sucursales]);
+  const etiquetaPorId = useMemo(() => new Map(etiquetas.map((e) => [e.id, e])), [etiquetas]);
+  // Con una etiqueta elegida, las pestañas y sus números cuentan solo las conversaciones que la tienen.
+  const etiquetaId = etiquetaDesdeUrl(params.get('e'));
+  const leads = props.leads.filter((l) => pasaEtiqueta(l, etiquetaId));
   const noLeidos = leads.filter((l) => !l.leido).length;
   const lista = leads.filter((l) => pasaFiltro(l, filtro, yo.id));
   // La conversación abierta sigue visible en la lista (por ejemplo, en "No leídos" después de leerla).
   if (seleccionado && !lista.some((l) => l.id === seleccionado.lead.id)) {
-    const actual = leads.find((l) => l.id === seleccionado.lead.id);
+    const actual = props.leads.find((l) => l.id === seleccionado.lead.id);
     if (actual) lista.unshift(actual);
   }
   const pestanas: { valor: FiltroBandeja; titulo: string; cantidad: number }[] = modo === 'gestion'
@@ -135,6 +139,14 @@ export function Bandeja(props: PropsBandeja) {
           <span className="pipe-filters-note">{lista.length} conversaciones</span>
           <button className="btn-link" onClick={() => setNuevoAbierto(true)}>+ Nuevo lead</button>
         </div>
+        <div className="inbox-filtro">
+          <select className="inbox-etiqueta" aria-label="Filtrar por etiqueta" value={etiquetaId ?? ''}
+            onChange={(e) => navegar({ e: e.target.value || null, lead: null })}
+            style={etiquetaId && etiquetaPorId.get(etiquetaId) ? { background: colorEtiqueta(etiquetaPorId.get(etiquetaId)!), color: '#fff', borderColor: 'transparent' } : undefined}>
+            <option value="">Todas las etiquetas</option>
+            {etiquetas.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
+          </select>
+        </div>
         <div className="inbox-list">
           {lista.length ? lista.map((l) => (
             <div key={l.id} className={`chat-item${l.id === marcado ? ' selected' : ''}`} onClick={() => abrir(l.id)}>
@@ -153,6 +165,9 @@ export function Bandeja(props: PropsBandeja) {
                       {l.vendedor_id ? porId.get(l.vendedor_id)?.nombre ?? '—' : l.modo === 'bot' ? 'Atiende el bot' : 'Esperando vendedor'}
                     </span>
                   )}
+                  {l.etiqueta_ids.map((id) => etiquetaPorId.get(id)).filter((e) => !!e).map((e) => (
+                    <span key={e.id} className="chat-etiqueta" style={{ background: colorEtiqueta(e) }}>{e.nombre}</span>
+                  ))}
                   {!l.leido && l.id !== lead?.id && <span className="unread-dot" />}
                 </div>
               </div>

@@ -1,14 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { crearAlerta, eliminarAlerta } from '@/app/acciones/alertas';
 import { agendarContacto, solicitarTurno } from '@/app/acciones/test-drives';
 import { AccionesAgenda } from '../acciones-agenda';
 import { actualizarDatosLead, agregarEtiqueta, agregarNota, cambiarEtapa, quitarEtiqueta, reasignarLead, usarPlantilla } from '@/app/acciones/leads';
-import { ETIQUETA_CANAL, ETIQUETA_TIPO_TURNO, FORMAS_PAGO, HORAS_TURNO, etapasDe, etiquetaFormaPago, ordenEtapa, ordenFinal } from '@/lib/constantes';
+import { ETIQUETA_CANAL, ETIQUETA_TIPO_TURNO, FORMAS_PAGO, HORAS_TURNO, colorEtiqueta, etapasDe, etiquetaFormaPago, ordenEtapa, ordenFinal } from '@/lib/constantes';
 import type { DetalleLead } from '@/lib/datos';
 import { diasDesde, fechaCorta, fechaLocal, fechaTurno, horaBandeja, horaLocal } from '@/lib/fechas';
-import type { TipoTurno, Usuario } from '@/lib/tipos';
+import type { Etiqueta, TipoTurno, Usuario } from '@/lib/tipos';
 import { Iconos } from '../iconos';
 import { Toast, useAccion, Vacio } from '../ui';
 import type { PropsBandeja } from './bandeja';
@@ -48,7 +48,6 @@ function TabInfo({ detalle, modo, usuarios, yo, misSucursales, sucursalNombre, m
   const actual = ordenEtapa(todasLasEtapas, lead.etapa_id);
   const final = ordenFinal(todasLasEtapas, lead.sector);
   const [editando, setEditando] = useState(false);
-  const [nuevaEtiqueta, setNuevaEtiqueta] = useState<string | null>(null);
   const datos = useAccion();
   const tags = useAccion();
   const etapa = useAccion();
@@ -127,22 +126,15 @@ function TabInfo({ detalle, modo, usuarios, yo, misSucursales, sucursalNombre, m
       <div className="detail-block">
         <p className="detail-label">Etiquetas</p>
         <div className="tag-row">
-          {etiquetas.map((t, i) => (
-            <span key={t.id} className={`tag ${i === 0 ? 'tag-navy' : 'tag-charcoal'}`} style={t.color ? { background: t.color } : undefined}>
+          {etiquetas.map((t) => (
+            <span key={t.id} className="tag" style={{ background: colorEtiqueta(t), color: '#fff' }}>
               {t.nombre}
-              <span className="tag-x" title="Quitar" onClick={() => tags.ejecutar(() => quitarEtiqueta(lead.id, t.id))}>✕</span>
+              <button type="button" className="tag-x" title="Quitar" aria-label={`Quitar ${t.nombre}`} disabled={tags.pendiente}
+                onClick={() => tags.ejecutar(() => quitarEtiqueta(lead.id, t.id))}>✕</button>
             </span>
           ))}
-          {nuevaEtiqueta === null ? (
-            <button className="tag-add" onClick={() => setNuevaEtiqueta('')}>+ Agregar</button>
-          ) : (
-            <form onSubmit={(e) => { e.preventDefault(); tags.ejecutar(() => agregarEtiqueta(lead.id, nuevaEtiqueta), (r) => r.ok && setNuevaEtiqueta(null)); }}>
-              <input className="tag-add-input" autoFocus list="lista-etiquetas" value={nuevaEtiqueta}
-                placeholder={esAdmin ? 'Elegir o crear' : 'Elegir etiqueta'} onChange={(e) => setNuevaEtiqueta(e.target.value)}
-                onBlur={() => !nuevaEtiqueta && setNuevaEtiqueta(null)} />
-              <datalist id="lista-etiquetas">{disponibles.map((c) => <option key={c.id} value={c.nombre} />)}</datalist>
-            </form>
-          )}
+          <SelectorEtiqueta disponibles={disponibles} puedeCrear={esAdmin} pendiente={tags.pendiente}
+            onElegir={(nombre, cerrar) => tags.ejecutar(() => agregarEtiqueta(lead.id, nombre), (r) => r.ok && cerrar())} />
         </div>
         <Toast resultado={tags.resultado?.ok ? null : tags.resultado} />
       </div>
@@ -326,6 +318,64 @@ function TabRecordatorios({ detalle, yo, modelos }: Props) {
         )}
         <Toast resultado={accion.resultado?.ok ? null : accion.resultado} />
       </div>
+    </div>
+  );
+}
+
+/** "+ Agregar": abre una lista con todas las etiquetas que el lead todavía no tiene. El admin además puede crear una nueva. */
+function SelectorEtiqueta({ disponibles, puedeCrear, pendiente, onElegir }: {
+  disponibles: Etiqueta[]; puedeCrear: boolean; pendiente: boolean; onElegir: (nombre: string, cerrar: () => void) => void;
+}) {
+  const [abierto, setAbierto] = useState(false);
+  const [texto, setTexto] = useState('');
+  const caja = useRef<HTMLDivElement>(null);
+  const cerrar = () => { setAbierto(false); setTexto(''); };
+
+  useEffect(() => {
+    if (!abierto) return;
+    const afuera = (e: MouseEvent) => { if (caja.current && !caja.current.contains(e.target as Node)) cerrar(); };
+    const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') cerrar(); };
+    document.addEventListener('mousedown', afuera);
+    document.addEventListener('keydown', escape);
+    return () => { document.removeEventListener('mousedown', afuera); document.removeEventListener('keydown', escape); };
+  }, [abierto]);
+
+  const buscado = texto.trim().toLowerCase();
+  const visibles = disponibles.filter((e) => e.nombre.toLowerCase().includes(buscado));
+  const exacta = disponibles.find((e) => e.nombre.toLowerCase() === buscado);
+  const elegir = (nombre: string) => onElegir(nombre, cerrar);
+
+  return (
+    <div className="tag-selector" ref={caja}>
+      <button type="button" className="tag-add" onClick={() => (abierto ? cerrar() : setAbierto(true))} aria-expanded={abierto}>+ Agregar</button>
+      {abierto && (
+        <div className="tag-menu" role="listbox" aria-label="Etiquetas">
+          <input className="tag-add-input" autoFocus value={texto} placeholder={puedeCrear ? 'Buscar o crear…' : 'Buscar…'}
+            onChange={(e) => setTexto(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter') return;
+              e.preventDefault();
+              const elegida = exacta ?? (visibles.length === 1 ? visibles[0] : null);
+              if (elegida) elegir(elegida.nombre);
+              else if (puedeCrear && buscado) elegir(texto.trim());
+            }} />
+          <div className="tag-menu-lista">
+            {visibles.map((e) => (
+              <button key={e.id} type="button" role="option" aria-selected={false} className="tag tag-opcion" disabled={pendiente}
+                style={{ background: colorEtiqueta(e), color: '#fff' }} onClick={() => elegir(e.nombre)}>{e.nombre}</button>
+            ))}
+            {!visibles.length && !(puedeCrear && buscado) && (
+              <span className="tag-menu-vacio">{disponibles.length ? 'Ninguna etiqueta coincide.' : 'Este lead ya tiene todas las etiquetas.'}</span>
+            )}
+          </div>
+          {puedeCrear && buscado && !exacta && (
+            <button type="button" className="btn-link tag-crear" disabled={pendiente} onClick={() => elegir(texto.trim())}>
+              + Crear la etiqueta «{texto.trim()}»
+            </button>
+          )}
+          {!puedeCrear && <span className="tag-menu-vacio">Para crear una etiqueta nueva, pedísela a un administrador.</span>}
+        </div>
+      )}
     </div>
   );
 }
