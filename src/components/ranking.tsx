@@ -60,7 +60,7 @@ export function Confeti() {
     canvas.height = rect.height;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    const colores = ['#FF3B30', '#FF8A00', '#FDB022', '#12B76A', '#0BA5EC', '#2E90FA', '#7A5AF8', '#EE46BC', '#F63D68', '#15B79E', '#003366'];
+    const colores = ['#FF2D2D', '#FF8A00', '#FFC107', '#00C853', '#00A6FF', '#2E90FA', '#8B2CFF', '#EE46BC', '#F63D68', '#15B79E', '#003366'];
     const origenX = canvas.width / 2;
     const origenY = Math.min(canvas.height, window.innerHeight) * 0.32;
     const piezas = Array.from({ length: 260 }, () => {

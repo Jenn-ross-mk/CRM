@@ -140,7 +140,7 @@ export const WEBHOOK_ENVIO_N8N = 'https://akar-webhookn8n.concesionariaakar.shop
 // ---------- Etiquetas ----------
 
 /** Colores de las etiquetas (todos se leen bien con letra blanca). */
-export const COLORES_ETIQUETA = ['#1D4ED8', '#0E7490', '#047857', '#B45309', '#B91C1C', '#7E22CE', '#BE185D', '#475569'] as const;
+export const COLORES_ETIQUETA = ['#1E6BFF', '#00A6D6', '#00B050', '#FF8A00', '#FF2D2D', '#8B2CFF', '#FF2E93', '#5B6B82'] as const;
 
 /** Color de una etiqueta: el que tiene guardado o, si no tiene, uno fijo de la paleta según su id. */
 export const colorEtiqueta = (e: { id: number; color: string | null }) =>
