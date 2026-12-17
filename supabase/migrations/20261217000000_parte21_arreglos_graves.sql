@@ -134,7 +134,7 @@ create policy ventas_baja on public.ventas for delete to authenticated using (
 );
 
 -- Corre con los permisos de quien la llama (security invoker): si algo no se puede hacer, no se guarda nada.
--- Devuelve 'venta' si quedó registrada una venta nueva, 'sin_cambios' o 'ok'.
+-- Devuelve 'venta' si quedó registrada una venta nueva; si no, 'ok'.
 create or replace function public.cambiar_etapa_lead(p_lead_id bigint, p_orden integer)
 returns text language plpgsql set search_path = public as $$
 declare
@@ -177,7 +177,17 @@ grant execute on function public.cambiar_etapa_lead(bigint, integer) to authenti
 -- 4. Envío a WhatsApp de los mensajes del vendedor.
 -- ---------------------------------------------------------------
 -- Estado nuevo 'enviando': n8n ya tomó el mensaje (así nunca se manda dos veces).
-alter table public.mensajes drop constraint if exists mensajes_estado_envio_check;
+-- (Se borra el control de estados que haya, se llame como se llame, y se crea el nuevo.)
+do $$
+declare r record;
+begin
+  for r in select conname from pg_constraint
+            where conrelid = 'public.mensajes'::regclass and contype = 'c'
+              and pg_get_constraintdef(oid) like '%estado_envio%'
+  loop
+    execute format('alter table public.mensajes drop constraint %I', r.conname);
+  end loop;
+end $$;
 alter table public.mensajes add constraint mensajes_estado_envio_check
   check (estado_envio in ('pendiente', 'enviando', 'enviado', 'entregado', 'leido', 'fallido'));
 -- Cuándo lo tomó n8n para enviarlo.
