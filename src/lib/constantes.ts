@@ -110,7 +110,7 @@ export const TEXTO_EMBUDO = ['#0A0A0A', '#0A0A0A', '#fff', '#fff', '#fff', '#fff
  * (WhatsApp solo deja escribirle a un cliente pasadas 24 horas de su último mensaje con una plantilla aprobada).
  */
 export const PLANTILLA_SEGUIMIENTO =
-  'Hola, ¿cómo estás? Te escribo de Akar Automotores para saber si seguís interesado/a. ¡Quedo atento/a a cualquier consulta!';
+  'Hola, ¿cómo estás? Te escribimos de Akar Automotores por la consulta que nos hiciste. Si querés, te armamos una cotización actualizada o coordinamos un test drive sin compromiso. ¿Te sirve que lo veamos?';
 
 /** WhatsApp deja mandar texto libre solo dentro de las 24 horas del último mensaje del cliente. */
 export const VENTANA_WHATSAPP_MS = 24 * 60 * 60 * 1000;
