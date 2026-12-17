@@ -29,6 +29,8 @@ export interface PropsBandeja {
   etiquetas: Etiqueta[];
   yo: Usuario;
   misSucursales: number[];
+  /** Gestión: selector de vendedor, que se muestra junto al filtro de etiquetas. */
+  filtroVendedor?: React.ReactNode;
 }
 
 const snippet = (l: LeadBandeja) => {
@@ -140,10 +142,11 @@ export function Bandeja(props: PropsBandeja) {
           <button className="btn-link" onClick={() => setNuevoAbierto(true)}>+ Nuevo lead</button>
         </div>
         <div className="inbox-filtro">
+          {props.filtroVendedor}
           <select className="inbox-etiqueta" aria-label="Filtrar por etiqueta" value={etiquetaId ?? ''}
             onChange={(e) => navegar({ e: e.target.value || null, lead: null })}
             style={etiquetaId && etiquetaPorId.get(etiquetaId) ? { background: colorEtiqueta(etiquetaPorId.get(etiquetaId)!), color: '#fff', borderColor: 'transparent' } : undefined}>
-            <option value="">Todas las etiquetas</option>
+            <option value="">Etiqueta: todas</option>
             {etiquetas.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
           </select>
         </div>
@@ -233,6 +236,26 @@ function Conversacion({ detalle, modo, yo, porId, sucursal, onVolver, onInfo, on
 
   useEffect(() => { fin.current?.scrollIntoView({ block: 'end' }); }, [linea.length, lead.id]);
 
+  const campo = useRef<HTMLTextAreaElement>(null);
+  const guardarNota = () => {
+    const t = textoNota;
+    if (t.trim()) nota.ejecutar(() => agregarNota(lead.id, t), (r) => r.ok && setTextoNota(''));
+  };
+  // Enter envía (o guarda la nota); Shift + Enter agrega una línea.
+  const enterEnvia = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); }
+  };
+  // El emoji se agrega donde está el cursor (en el mensaje o en la nota, según la pestaña).
+  const ponerEmoji = (emoji: string) => {
+    const el = campo.current;
+    const actual = modoNota ? textoNota : texto;
+    const desde = el?.selectionStart ?? actual.length;
+    const hasta = el?.selectionEnd ?? actual.length;
+    const nuevo = actual.slice(0, desde) + emoji + actual.slice(hasta);
+    if (modoNota) setTextoNota(nuevo); else setTexto(nuevo);
+    requestAnimationFrame(() => { el?.focus(); el?.setSelectionRange(desde + emoji.length, desde + emoji.length); });
+  };
+
   const enviar = () => {
     const t = texto;
     if (archivo) {
@@ -290,51 +313,59 @@ function Conversacion({ detalle, modo, yo, porId, sucursal, onVolver, onInfo, on
         {!linea.length && <div className="empty-slots">Todavía no hay mensajes en esta conversación.</div>}
         <div ref={fin} />
       </div>
-      {resultado && !resultado.ok && <div className="toast toast-error" style={{ margin: '0 22px 10px' }}>{resultado.error}</div>}
-      <div className="composer-modos" role="tablist" aria-label="Qué escribir">
-        <button type="button" role="tab" aria-selected={!modoNota} className={`composer-modo${modoNota ? '' : ' active'}`} onClick={() => setModoNota(false)}>Mensaje al cliente</button>
-        <button type="button" role="tab" aria-selected={modoNota} className={`composer-modo composer-modo-nota${modoNota ? ' active' : ''}`} onClick={() => setModoNota(true)}>Nota interna</button>
-      </div>
-      {modoNota ? (
-        <form className="composer composer-nota" onSubmit={(e) => {
-          e.preventDefault();
-          const t = textoNota;
-          if (t.trim()) nota.ejecutar(() => agregarNota(lead.id, t), (r) => r.ok && setTextoNota(''));
-        }}>
-          <input className="composer-input" placeholder="Nota interna: la ven solo los usuarios del CRM, nunca el cliente…" value={textoNota}
-            onChange={(e) => setTextoNota(e.target.value)} aria-label="Nota interna" />
-          <button className="send-btn" disabled={nota.pendiente || !textoNota.trim()}>{nota.pendiente ? 'Guardando…' : 'Guardar nota'}</button>
-          <Toast resultado={nota.resultado?.ok ? null : nota.resultado} />
-        </form>
-      ) : soloPlantilla ? (
-        <div className="composer composer-plantilla">
-          <span className="composer-aviso">
+      {resultado && !resultado.ok && <div className="toast toast-error" style={{ margin: '0 16px 8px' }}>{resultado.error}</div>}
+      {/* Un solo cuadro: arriba se elige si es un mensaje al cliente o una nota interna, abajo emojis, adjuntar y enviar. */}
+      <form className={`composer-caja${modoNota ? ' composer-caja-nota' : ''}`} onSubmit={(e) => { e.preventDefault(); if (modoNota) guardarNota(); else if (!soloPlantilla) enviar(); }}>
+        <div className="composer-modos" role="tablist" aria-label="Qué escribir">
+          <button type="button" role="tab" aria-selected={!modoNota} className={`composer-modo${modoNota ? '' : ' active'}`} onClick={() => setModoNota(false)}>Responder</button>
+          <button type="button" role="tab" aria-selected={modoNota} className={`composer-modo composer-modo-nota${modoNota ? ' active' : ''}`} onClick={() => setModoNota(true)}>Nota interna</button>
+        </div>
+        {modoNota ? (
+          <textarea ref={campo} className="composer-texto" rows={2} value={textoNota} aria-label="Nota interna"
+            placeholder="Nota interna: la ven solo los usuarios del CRM, nunca el cliente. Enter para guardar, Shift + Enter para otra línea."
+            onChange={(e) => setTextoNota(e.target.value)} onKeyDown={enterEnvia} />
+        ) : soloPlantilla ? (
+          <p className="composer-aviso">
             {lead.canal === 'whatsapp'
               ? 'Pasaron más de 24 horas desde el último mensaje del cliente: WhatsApp solo deja escribirle con la plantilla de seguimiento.'
               : 'Este cliente no escribió por WhatsApp: solo se le puede mandar la plantilla de seguimiento.'}
-          </span>
-          <button className="send-btn" disabled={plantilla.pendiente} onClick={() => plantilla.ejecutar(() => usarPlantilla(lead.id))}>
-            {plantilla.pendiente ? 'Enviando…' : 'Enviar plantilla'}
-          </button>
-          <Toast resultado={plantilla.resultado?.ok ? null : plantilla.resultado} />
-        </div>
-      ) : (
-        <form className="composer composer-con-adjunto" onSubmit={(e) => { e.preventDefault(); enviar(); }}>
-          {archivo && (
-            <div className="composer-adjunto">
-              {Iconos.clip}<span>{archivo.name} · {(archivo.size / 1048576).toFixed(1)} MB</span>
-              <button type="button" className="btn-link" onClick={() => setArchivo(null)} aria-label="Quitar archivo">Quitar</button>
-            </div>
+          </p>
+        ) : (
+          <>
+            {archivo && (
+              <div className="composer-adjunto">
+                {Iconos.clip}<span>{archivo.name} · {(archivo.size / 1048576).toFixed(1)} MB</span>
+                <button type="button" className="btn-link" onClick={() => setArchivo(null)} aria-label="Quitar archivo">Quitar</button>
+              </div>
+            )}
+            <textarea ref={campo} className="composer-texto" rows={2} value={texto} aria-label="Mensaje"
+              placeholder={archivo ? 'Agregá un texto (opcional)…' : 'Escribí un mensaje. Enter para enviar, Shift + Enter para otra línea.'}
+              onChange={(e) => setTexto(e.target.value)} onKeyDown={enterEnvia} />
+          </>
+        )}
+        <div className="composer-barra">
+          {!(soloPlantilla && !modoNota) && <SelectorEmoji onElegir={ponerEmoji} />}
+          {!modoNota && !soloPlantilla && (
+            <>
+              <button type="button" className="composer-icono" title="Adjuntar foto o documento" aria-label="Adjuntar archivo"
+                disabled={pendiente} onClick={() => elegirArchivo.current?.click()}>{Iconos.clip}</button>
+              <input ref={elegirArchivo} type="file" hidden accept={[...ADJUNTOS.imagen.tipos, ...ADJUNTOS.documento.tipos].join(',')}
+                onChange={(e) => { setArchivo(e.target.files?.[0] ?? null); e.target.value = ''; }} />
+            </>
           )}
-          <button type="button" className="composer-clip" title="Adjuntar foto o documento" aria-label="Adjuntar archivo"
-            disabled={pendiente} onClick={() => elegirArchivo.current?.click()}>{Iconos.clip}</button>
-          <input ref={elegirArchivo} type="file" hidden accept={[...ADJUNTOS.imagen.tipos, ...ADJUNTOS.documento.tipos].join(',')}
-            onChange={(e) => { setArchivo(e.target.files?.[0] ?? null); e.target.value = ''; }} />
-          <input className="composer-input" placeholder={archivo ? 'Agregá un texto (opcional)…' : 'Escribir un mensaje…'} value={texto}
-            onChange={(e) => setTexto(e.target.value)} aria-label="Mensaje" />
-          <button className="send-btn" disabled={pendiente || (!archivo && !texto.trim())}>{pendiente ? 'Enviando…' : 'Enviar'}</button>
-        </form>
-      )}
+          <span className="composer-espacio" />
+          {modoNota ? (
+            <button className="send-btn send-btn-nota" disabled={nota.pendiente || !textoNota.trim()}>{nota.pendiente ? 'Guardando…' : 'Guardar nota'}</button>
+          ) : soloPlantilla ? (
+            <button type="button" className="send-btn" disabled={plantilla.pendiente} onClick={() => plantilla.ejecutar(() => usarPlantilla(lead.id))}>
+              {plantilla.pendiente ? 'Enviando…' : 'Enviar plantilla'}
+            </button>
+          ) : (
+            <button className="send-btn" disabled={pendiente || (!archivo && !texto.trim())}>{pendiente ? 'Enviando…' : 'Enviar'}</button>
+          )}
+        </div>
+        <Toast resultado={modoNota ? (nota.resultado?.ok ? null : nota.resultado) : (plantilla.resultado?.ok ? null : plantilla.resultado)} />
+      </form>
     </div>
   );
 }
@@ -448,6 +479,41 @@ function Burbuja({ m, autor }: { m: Mensaje; autor?: Usuario }) {
         {m.contenido}
         <div className="msg-time">{hora}{m.tipo === 'plantilla' ? ' · plantilla' : ''}{estado}</div>
       </div>
+    </div>
+  );
+}
+
+const EMOJIS = [
+  '😀', '😃', '😄', '😁', '😊', '🙂', '😉', '😍', '🥰', '😘', '🤗', '🤩', '😎', '🤔', '😅', '😂',
+  '🙌', '👏', '👍', '👌', '🤝', '🙏', '💪', '👋', '✌️', '🤞', '👉', '☝️', '✅', '❌', '⚠️', '❗',
+  '❤️', '💙', '🔥', '⭐', '✨', '🎉', '🎊', '🏆', '🚗', '🚙', '🛻', '🏁', '🔑', '⛽', '🛠️', '📍',
+  '📅', '⏰', '📞', '📲', '💬', '📄', '📸', '💰', '💵', '💳', '📈', '🏷️', '🎁', '☀️', '😢', '😮',
+];
+
+/** Botón 😊 del cuadro de escribir: abre una grilla de emojis y agrega el elegido al texto. */
+function SelectorEmoji({ onElegir }: { onElegir: (emoji: string) => void }) {
+  const [abierto, setAbierto] = useState(false);
+  const caja = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!abierto) return;
+    const afuera = (e: MouseEvent) => { if (caja.current && !caja.current.contains(e.target as Node)) setAbierto(false); };
+    const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') setAbierto(false); };
+    document.addEventListener('mousedown', afuera);
+    document.addEventListener('keydown', escape);
+    return () => { document.removeEventListener('mousedown', afuera); document.removeEventListener('keydown', escape); };
+  }, [abierto]);
+  return (
+    <div className="emoji-selector" ref={caja}>
+      <button type="button" className="composer-icono" title="Emojis" aria-label="Emojis" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>
+        <span aria-hidden>😊</span>
+      </button>
+      {abierto && (
+        <div className="emoji-grilla" role="listbox" aria-label="Emojis">
+          {EMOJIS.map((e) => (
+            <button key={e} type="button" role="option" aria-selected={false} className="emoji-opcion" onClick={() => onElegir(e)}>{e}</button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

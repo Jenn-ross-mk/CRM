@@ -4,7 +4,8 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { rutaInicio } from '@/lib/sesion';
-import { error, ok } from '@/lib/acciones';
+import { refresh } from 'next/cache';
+import { contexto, error, ok } from '@/lib/acciones';
 import type { Resultado } from '@/lib/tipos';
 
 export async function iniciarSesion(_prev: string | null, formData: FormData): Promise<string | null> {
@@ -58,4 +59,23 @@ export async function cambiarMiPassword(fd: FormData): Promise<Resultado> {
   const { error: e } = await supabase.auth.updateUser({ password });
   if (e) return error(e.code === 'same_password' ? 'La contraseña nueva tiene que ser distinta de la actual.' : e);
   return ok('Contraseña cambiada. La próxima vez entrá con la nueva.');
+}
+
+/** Carpeta pública de fotos de perfil: perfiles/<id del usuario>/<archivo>. */
+const CARPETA_PERFILES = '/storage/v1/object/public/perfiles/';
+
+/**
+ * Guarda (o quita, con null) la foto de perfil del usuario logueado. La foto ya se subió desde el navegador a su carpeta;
+ * la base de datos (cambiar_mi_foto) revisa que sea de esa carpeta. La foto anterior se borra para no acumular archivos.
+ */
+export async function cambiarMiFoto(url: string | null): Promise<Resultado> {
+  const { supabase, usuario } = await contexto();
+  const { error: e } = await supabase.rpc('cambiar_mi_foto', { p_url: url });
+  if (e) return error(e);
+  const anterior = usuario.foto_url?.split(CARPETA_PERFILES)[1];
+  if (anterior && anterior !== url?.split(CARPETA_PERFILES)[1] && anterior.startsWith(`${usuario.id}/`)) {
+    await supabase.storage.from('perfiles').remove([anterior]);
+  }
+  refresh();
+  return ok(url ? 'Foto actualizada.' : 'Foto quitada.');
 }

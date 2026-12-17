@@ -1,13 +1,14 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { Vacio } from './ui';
+import { Avatar, Vacio } from './ui';
 
 export interface FilaRanking {
   id: number;
   nombre: string;
   sucursal: string;
   ventas: number;
+  foto: string | null;
 }
 
 /** Podio (2º - 1º - 3º) como en el mockup. */
@@ -16,7 +17,10 @@ export function Podio({ filas, onClick }: { filas: FilaRanking[]; onClick?: (f: 
   const card = (f: FilaRanking | undefined, pos: number) =>
     f && (
       <div key={pos} className={`pod-card pod-${pos}`} style={onClick ? { cursor: 'pointer' } : undefined} onClick={() => onClick?.(f)}>
-        <div className="pod-medal">{pos}</div>
+        <div className="pod-foto">
+          <Avatar nombre={f.nombre} foto={f.foto} />
+          <span className="pod-medal">{pos}</span>
+        </div>
         <div className="pod-name">{f.nombre}</div>
         <div className="pod-count">{f.ventas}</div>
         <div className="pod-sub">ventas</div>
@@ -38,6 +42,7 @@ export function ListaRanking({ filas, onClick }: { filas: FilaRanking[]; onClick
       {resto.map((f, i) => (
         <div key={f.id} className={`rank-list-row${onClick ? ' clickable' : ''}`} onClick={() => onClick?.(f)}>
           <div className="rl-num">{i + 4}</div>
+          <Avatar mini nombre={f.nombre} foto={f.foto} />
           <div className="rl-name">{f.nombre}</div>
           <div className="rl-sucursal">{f.sucursal}</div>
           <div className="rl-bar-bg"><div className="rl-bar-fill" style={{ width: `${Math.round((f.ventas / max) * 100)}%` }} /></div>

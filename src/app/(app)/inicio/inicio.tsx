@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import type { FilaRanking } from '@/components/ranking';
-import { Vacio } from '@/components/ui';
+import { Avatar, Vacio } from '@/components/ui';
 import { fechaLocal, fechaTurno, horaLocal } from '@/lib/fechas';
 import type { Comunicado, Gira } from '@/lib/tipos';
 
@@ -31,6 +31,7 @@ function Resumen({ mes, comunicados, giras, rankingConv, rankingPlan }: Props) {
         {filas.map((v, i) => (
           <div key={v.id} className={`rank-row${i === 0 ? ' n1' : ''}`}>
             <div className="rank-num">{i + 1}</div>
+            <Avatar mini nombre={v.nombre} foto={v.foto} />
             <div className="rank-info">
               <div className="rank-name">{v.nombre}</div>
               <div className="rank-bar-bg"><div className="rank-bar-fill" style={{ width: `${Math.round((v.ventas / max) * 100)}%` }} /></div>

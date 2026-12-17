@@ -910,10 +910,78 @@ button,input,select,textarea{font-family:inherit;}
 .pill,.tag,.tag-add,.subtab-badge,.detail-tab-badge,.inbox-etiqueta{border-radius:6px;}
 .composer-input,.fld input,.fld select,.fld textarea,.note-input,.extra-add-form input,.tag-add-input{border-radius:6px;background:#FFFFFF;border:1px solid var(--borde-suave);}
 .dcard,.stat-card,.page > .body-row,.tag-menu{border-radius:var(--radio);}
+/* Los mensajes conservan su sombra. */
 .msg{border-radius:8px;}
-.msg-in{border-bottom-left-radius:2px;box-shadow:none;}
-.msg-out{border-bottom-right-radius:2px;box-shadow:none;}
+.msg-in{border-bottom-left-radius:2px;}
+.msg-out{border-bottom-right-radius:2px;}
 .rail-item,.rail-logo{border-radius:8px;}
 .rail-item.active{box-shadow:none;}
 .send-btn:hover,.alert-btn:hover,.add-inline-btn:hover,.btn-add-vendedor:hover,.mini-btn-approve:hover{box-shadow:none;}
 .dcard,.stat-card{box-shadow:none;}
+
+/* Cuadro de escribir (como en Chatwoot): pestañas, texto y botones en una sola caja. */
+.composer-caja{margin:0 16px 12px;border:1px solid var(--borde-suave);border-radius:8px;background:#FFFFFF;display:flex;flex-direction:column;}
+.composer-caja:focus-within{border-color:var(--navy-300);}
+.composer-caja-nota{background:#FFFBEA;border-color:#F5D67A;}
+.composer-caja .composer-modos{display:flex;gap:2px;padding:6px 8px 0;}
+.composer-caja .composer-modo{font-size:12.5px;font-weight:500;padding:5px 10px;border-radius:6px;color:var(--slate);}
+.composer-caja .composer-modo.active{background:var(--navy-100);color:var(--navy-800);font-weight:700;}
+.composer-caja .composer-modo-nota.active{background:#FFE8A3;color:#6B4E00;}
+.composer-texto{border:none;outline:none;resize:none;background:transparent;font-size:13.5px;line-height:1.45;color:var(--ink);padding:8px 12px 4px;min-height:44px;max-height:160px;}
+.composer-texto::placeholder{color:#98A2B3;}
+.composer-caja .composer-aviso{margin:0;padding:8px 12px 4px;font-size:12.5px;color:var(--slate);}
+.composer-caja .composer-adjunto{padding:6px 12px 0;}
+.composer-barra{display:flex;align-items:center;gap:2px;padding:4px 8px 8px;}
+.composer-espacio{flex:1;}
+.composer-icono{border:none;background:none;color:var(--slate);cursor:pointer;width:32px;height:32px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:17px;padding:0;}
+.composer-icono svg{width:18px;height:18px;}
+.composer-icono:hover{background:var(--silver-light);color:var(--navy-800);}
+.composer-caja .send-btn{padding:7px 16px;font-size:12.5px;}
+.send-btn-nota{background:#6B4E00 !important;}
+.composer-caja .toast{margin:0 12px 8px;}
+.emoji-selector{position:relative;}
+.emoji-grilla{position:absolute;bottom:calc(100% + 6px);left:0;z-index:40;width:292px;display:grid;grid-template-columns:repeat(8,1fr);gap:2px;padding:8px;background:#FFFFFF;border:1px solid var(--borde-suave);border-radius:8px;box-shadow:0 10px 30px rgba(15,23,42,.14);}
+.emoji-opcion{border:none;background:none;font-size:19px;line-height:1;padding:5px 0;border-radius:6px;cursor:pointer;}
+.emoji-opcion:hover{background:var(--silver-light);}
+@media (max-width:900px){
+  .composer-caja{margin:0 8px 8px;}
+  .composer-texto{font-size:16px;} /* 16px evita que el iPhone haga zoom al escribir */
+}
+
+/* Bandeja compacta: ocupa toda la pantalla, sin márgenes, con menos aire arriba. */
+.topbar{height:48px;}
+.page > .body-row{margin:0;border:none;border-radius:0;box-shadow:none;}
+.inbox{width:300px;}
+.inbox-tabs,.inbox-tabs-gestion{padding:8px 10px;gap:4px;}
+.inbox-tab,.inbox-tabs-gestion .inbox-tab{padding:5px 8px;font-size:12.5px;font-weight:500;}
+.inbox-tab.active{font-weight:700;}
+.inbox-actions{padding:6px 12px;}
+.inbox-filtro{display:flex;gap:6px;padding:0 12px 8px;border-bottom:1px solid var(--silver-light);}
+.inbox-filtro .inbox-etiqueta{flex:1;min-width:0;width:auto;padding:5px 8px;font-size:12px;}
+.chat-item{padding:9px 12px;gap:9px;}
+.chat-snippet{margin-top:1px;}
+.chat-badges{margin-top:4px;}
+.conv-header{padding:8px 16px;}
+.conv-header-top{gap:8px;}
+.conv-name{font-size:14px;font-weight:700;}
+.conv-header .pill{padding:2px 8px;font-size:11px;}
+.conv-sub{font-size:11.5px;margin-top:2px;}
+.messages{padding:14px 16px;gap:8px;}
+.detail-tab{padding:10px 4px 9px;}
+.detail-block{padding:14px 16px;}
+
+/* Fotos de perfil: en el podio (con la medalla del puesto), en el ranking y en "Mi cuenta". */
+.pod-foto{position:relative;width:64px;height:64px;margin:0 auto 10px;}
+.pod-1 .pod-foto{width:84px;height:84px;}
+.pod-foto .avatar{width:100%;height:100%;font-size:20px;border:3px solid #FFFFFF;box-shadow:0 0 0 3px var(--anillo,var(--navy-200));}
+.pod-1 .pod-foto .avatar{font-size:26px;}
+.pod-1{--anillo:#FFC107;}
+.pod-2{--anillo:#98A2B3;}
+.pod-3{--anillo:#F38744;}
+.pod-foto .pod-medal,.pod-1 .pod-foto .pod-medal{position:absolute;right:-6px;bottom:-4px;width:28px;height:28px;font-size:13px;margin:0;border:2px solid #FFFFFF;box-shadow:none;}
+.rank-row .avatar-mini,.rank-list-row .avatar-mini{flex-shrink:0;}
+.cuenta-foto{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:6px 0 16px;padding-bottom:16px;border-bottom:1px solid var(--silver-light);}
+.cuenta-foto-img .avatar{width:72px;height:72px;font-size:22px;}
+.cuenta-foto-acciones{display:flex;flex-direction:column;align-items:flex-start;gap:6px;}
+.cuenta-foto-acciones .alert-btn{padding:7px 14px;}
+.cuenta-foto .toast{flex-basis:100%;margin:0;}

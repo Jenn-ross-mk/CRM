@@ -4,17 +4,19 @@ import { ETIQUETA_SECTOR, SECTORES_VENTA } from '@/lib/constantes';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 /** Select que guarda su valor en la URL (?param=valor) para que el filtro sea compartible. */
-export function FiltroSelect({ param, valor, opciones, limpiar = [] }: {
+export function FiltroSelect({ param, valor, opciones, limpiar = [], className = 'admin-filter', 'aria-label': ariaLabel }: {
   param: string;
   valor: string;
   opciones: { valor: string; etiqueta: string }[];
   limpiar?: string[];
+  className?: string;
+  'aria-label'?: string;
 }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   return (
-    <select className="admin-filter" value={valor} onChange={(e) => {
+    <select className={className} aria-label={ariaLabel} value={valor} onChange={(e) => {
       const p = new URLSearchParams(params);
       if (e.target.value) p.set(param, e.target.value); else p.delete(param);
       limpiar.forEach((k) => p.delete(k));
