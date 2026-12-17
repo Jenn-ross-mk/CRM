@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { crearAlerta, eliminarAlerta } from '@/app/acciones/alertas';
 import { agendarContacto, solicitarTurno } from '@/app/acciones/test-drives';
 import { AccionesAgenda } from '../acciones-agenda';
-import { actualizarDatosLead, agregarEtiqueta, agregarNota, cambiarEtapa, quitarEtiqueta, reasignarLead, usarPlantilla } from '@/app/acciones/leads';
+import { actualizarDatosLead, agregarEtiqueta, agregarEtiquetas, agregarNota, cambiarEtapa, quitarEtiqueta, reasignarLead, usarPlantilla } from '@/app/acciones/leads';
 import { ETIQUETA_CANAL, ETIQUETA_TIPO_TURNO, FORMAS_PAGO, HORAS_TURNO, colorEtiqueta, etapasDe, etiquetaFormaPago, ordenEtapa, ordenFinal } from '@/lib/constantes';
 import type { DetalleLead } from '@/lib/datos';
 import { diasDesde, fechaCorta, fechaLocal, fechaTurno, horaBandeja, horaLocal } from '@/lib/fechas';
@@ -134,7 +134,8 @@ function TabInfo({ detalle, modo, usuarios, yo, misSucursales, sucursalNombre, m
             </span>
           ))}
           <SelectorEtiqueta disponibles={disponibles} puedeCrear={esAdmin} pendiente={tags.pendiente}
-            onElegir={(nombre, cerrar) => tags.ejecutar(() => agregarEtiqueta(lead.id, nombre), (r) => r.ok && cerrar())} />
+            onAgregar={(ids, cerrar) => tags.ejecutar(() => agregarEtiquetas(lead.id, ids), (r) => r.ok && cerrar())}
+            onCrear={(nombre, cerrar) => tags.ejecutar(() => agregarEtiqueta(lead.id, nombre), (r) => r.ok && cerrar())} />
         </div>
         <Toast resultado={tags.resultado?.ok ? null : tags.resultado} />
       </div>
@@ -322,14 +323,20 @@ function TabRecordatorios({ detalle, yo, modelos }: Props) {
   );
 }
 
-/** "+ Agregar": abre una lista con todas las etiquetas que el lead todavía no tiene. El admin además puede crear una nueva. */
-function SelectorEtiqueta({ disponibles, puedeCrear, pendiente, onElegir }: {
-  disponibles: Etiqueta[]; puedeCrear: boolean; pendiente: boolean; onElegir: (nombre: string, cerrar: () => void) => void;
+/**
+ * "+ Agregar": abre la lista de las etiquetas que el lead todavía no tiene. Se marcan las que se quieren
+ * y se confirman con "Agregar" (nada se agrega sin confirmar). El admin además puede crear una nueva.
+ */
+function SelectorEtiqueta({ disponibles, puedeCrear, pendiente, onAgregar, onCrear }: {
+  disponibles: Etiqueta[]; puedeCrear: boolean; pendiente: boolean;
+  onAgregar: (ids: number[], cerrar: () => void) => void; onCrear: (nombre: string, cerrar: () => void) => void;
 }) {
   const [abierto, setAbierto] = useState(false);
   const [texto, setTexto] = useState('');
+  const [marcadas, setMarcadas] = useState<number[]>([]);
+  const [nueva, setNueva] = useState('');
   const caja = useRef<HTMLDivElement>(null);
-  const cerrar = () => { setAbierto(false); setTexto(''); };
+  const cerrar = () => { setAbierto(false); setTexto(''); setMarcadas([]); setNueva(''); };
 
   useEffect(() => {
     if (!abierto) return;
@@ -342,38 +349,47 @@ function SelectorEtiqueta({ disponibles, puedeCrear, pendiente, onElegir }: {
 
   const buscado = texto.trim().toLowerCase();
   const visibles = disponibles.filter((e) => e.nombre.toLowerCase().includes(buscado));
-  const exacta = disponibles.find((e) => e.nombre.toLowerCase() === buscado);
-  const elegir = (nombre: string) => onElegir(nombre, cerrar);
+  const nombreNueva = nueva.trim();
+  const alternar = (id: number) => setMarcadas((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, id]));
 
   return (
     <div className="tag-selector" ref={caja}>
       <button type="button" className="tag-add" onClick={() => (abierto ? cerrar() : setAbierto(true))} aria-expanded={abierto}>+ Agregar</button>
       {abierto && (
-        <div className="tag-menu" role="listbox" aria-label="Etiquetas">
-          <input className="tag-add-input" autoFocus value={texto} placeholder={puedeCrear ? 'Buscar o crear…' : 'Buscar…'}
-            onChange={(e) => setTexto(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key !== 'Enter') return;
-              e.preventDefault();
-              const elegida = exacta ?? (visibles.length === 1 ? visibles[0] : null);
-              if (elegida) elegir(elegida.nombre);
-              else if (puedeCrear && buscado) elegir(texto.trim());
-            }} />
-          <div className="tag-menu-lista">
-            {visibles.map((e) => (
-              <button key={e.id} type="button" role="option" aria-selected={false} className="tag tag-opcion" disabled={pendiente}
-                style={{ background: colorEtiqueta(e), color: '#fff' }} onClick={() => elegir(e.nombre)}>{e.nombre}</button>
-            ))}
-            {!visibles.length && !(puedeCrear && buscado) && (
-              <span className="tag-menu-vacio">{disponibles.length ? 'Ninguna etiqueta coincide.' : 'Este lead ya tiene todas las etiquetas.'}</span>
-            )}
-          </div>
-          {puedeCrear && buscado && !exacta && (
-            <button type="button" className="btn-link tag-crear" disabled={pendiente} onClick={() => elegir(texto.trim())}>
-              + Crear la etiqueta «{texto.trim()}»
-            </button>
+        <div className="tag-menu">
+          {disponibles.length > 6 && (
+            <input className="tag-add-input" autoFocus value={texto} placeholder="Buscar etiqueta…" onChange={(e) => setTexto(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()} />
           )}
-          {!puedeCrear && <span className="tag-menu-vacio">Para crear una etiqueta nueva, pedísela a un administrador.</span>}
+          {disponibles.length ? (
+            <div className="tag-menu-lista" role="group" aria-label="Etiquetas">
+              {visibles.map((e) => (
+                <label key={e.id} className={`tag-opcion${marcadas.includes(e.id) ? ' marcada' : ''}`}>
+                  <input type="checkbox" checked={marcadas.includes(e.id)} onChange={() => alternar(e.id)} />
+                  <span className="tag-punto" style={{ background: colorEtiqueta(e) }} />
+                  {e.nombre}
+                </label>
+              ))}
+              {!visibles.length && <span className="tag-menu-vacio">Ninguna etiqueta coincide.</span>}
+            </div>
+          ) : (
+            <span className="tag-menu-vacio">Este lead ya tiene todas las etiquetas.</span>
+          )}
+          <div className="tag-menu-pie">
+            <button type="button" className="btn-link" onClick={cerrar}>Cancelar</button>
+            <button type="button" className="alert-btn" disabled={pendiente || !marcadas.length} onClick={() => onAgregar(marcadas, cerrar)}>
+              {pendiente ? 'Agregando…' : marcadas.length > 1 ? `Agregar (${marcadas.length})` : 'Agregar'}
+            </button>
+          </div>
+          {puedeCrear ? (
+            <form className="tag-crear" onSubmit={(e) => { e.preventDefault(); if (nombreNueva) onCrear(nombreNueva, cerrar); }}>
+              <input className="tag-add-input" value={nueva} placeholder="Etiqueta nueva…" maxLength={40}
+                onChange={(e) => setNueva(e.target.value)} aria-label="Nombre de la etiqueta nueva" />
+              <button className="btn-link" disabled={pendiente || !nombreNueva}>Crear</button>
+            </form>
+          ) : (
+            <span className="tag-menu-vacio">Solo un administrador puede crear etiquetas nuevas.</span>
+          )}
         </div>
       )}
     </div>
