@@ -70,7 +70,7 @@ export function Bandeja(props: PropsBandeja) {
     ? [
         { valor: 'mias', titulo: 'Mías', cantidad: leads.filter((l) => l.vendedor_id === yo.id).length },
         { valor: 'sin', titulo: 'Sin asignar', cantidad: leads.filter(esSinAsignar).length },
-        { valor: 'no', titulo: 'No leídos', cantidad: noLeidos },
+        { valor: 'asignadas', titulo: 'Asignadas', cantidad: leads.filter((l) => l.vendedor_id).length },
       ]
     : [
         { valor: 'no', titulo: 'No leídos', cantidad: noLeidos },
@@ -150,7 +150,7 @@ export function Bandeja(props: PropsBandeja) {
                   <span className={`priority-dot p-${l.prioridad}`} title={`Prioridad ${l.prioridad}`} />
                   {modo === 'gestion' && (
                     <span className="msg-vendor-tag" style={l.vendedor_id ? undefined : { color: 'var(--slate)', fontWeight: 600 }}>
-                      {l.vendedor_id ? porId.get(l.vendedor_id)?.nombre ?? '—' : l.modo === 'bot' ? 'Con el bot' : 'Sin asignar'}
+                      {l.vendedor_id ? porId.get(l.vendedor_id)?.nombre ?? '—' : l.modo === 'bot' ? 'Atiende el bot' : 'Esperando vendedor'}
                     </span>
                   )}
                   {!l.leido && l.id !== lead?.id && <span className="unread-dot" />}
@@ -215,7 +215,7 @@ function Conversacion({ detalle, modo, yo, porId, sucursal, onVolver, onInfo, on
   };
 
   const prioridad = { alta: 'Prioridad alta', media: 'Prioridad media', baja: 'Prioridad baja' }[lead.prioridad];
-  const atiende = lead.vendedor_id ? `Atiende ${porId.get(lead.vendedor_id)?.nombre ?? '—'}` : lead.modo === 'bot' ? 'Atiende el bot' : 'Sin asignar';
+  const atiende = lead.vendedor_id ? `Atiende ${porId.get(lead.vendedor_id)?.nombre ?? '—'}` : lead.modo === 'bot' ? 'Atiende el bot' : 'Esperando vendedor';
 
   return (
     <div className="conversation">
