@@ -8,7 +8,7 @@ import { ADJUNTOS, ETIQUETA_CANAL, colorEtiqueta, ETIQUETA_ESTADO_LEAD, dentroDe
 import type { DetalleLead } from '@/lib/datos';
 import { fechaCorta, horaBandeja, horaLocal } from '@/lib/fechas';
 import { crearClienteNavegador } from '@/lib/supabase/client';
-import type { EtapaPipeline, Etiqueta, LeadBandeja, LeadEnLista, Mensaje, Nota, Resultado, Sucursal, Usuario } from '@/lib/tipos';
+import type { EntradaHistorial, EtapaPipeline, Etiqueta, LeadBandeja, LeadEnLista, Mensaje, Nota, Resultado, Sucursal, Usuario } from '@/lib/tipos';
 import { Iconos } from '../iconos';
 import { FormCerrarLead } from '../cerrar-lead';
 import { Avatar, Toast, useAccion } from '../ui';
@@ -213,12 +213,13 @@ function Conversacion({ detalle, modo, yo, porId, sucursal, onVolver, onInfo, on
   detalle: DetalleLead; modo: 'vendedor' | 'gestion'; yo: Usuario; porId: Map<number, Usuario>; sucursal: string;
   onVolver: () => void; onInfo: () => void; onCerrado: () => void;
 }) {
-  const { lead, mensajes, notas } = detalle;
-  // Mensajes y notas internas en una sola línea de tiempo.
+  const { lead, mensajes, notas, asignaciones } = detalle;
+  // Mensajes, notas internas y asignaciones en una sola línea de tiempo.
   const linea = useMemo(() => [
-    ...mensajes.map((m) => ({ clave: `m${m.id}`, cuando: m.creado_en, m, n: null })),
-    ...notas.map((n) => ({ clave: `n${n.id}`, cuando: n.creado_en, m: null, n })),
-  ].sort((a, b) => a.cuando.localeCompare(b.cuando)), [mensajes, notas]);
+    ...mensajes.map((m) => ({ clave: `m${m.id}`, cuando: m.creado_en, m, n: null, a: null })),
+    ...notas.map((n) => ({ clave: `n${n.id}`, cuando: n.creado_en, m: null, n, a: null })),
+    ...asignaciones.map((a) => ({ clave: `a${a.id}`, cuando: a.creado_en, m: null, n: null, a })),
+  ].sort((x, y) => x.cuando.localeCompare(y.cuando)), [mensajes, notas, asignaciones]);
   const [modoNota, setModoNota] = useState(false);
   const [textoNota, setTextoNota] = useState('');
   const nota = useAccion();
@@ -309,7 +310,9 @@ function Conversacion({ detalle, modo, yo, porId, sucursal, onVolver, onInfo, on
       <div className="messages">
         {linea.map((x) => x.m
           ? <Burbuja key={x.clave} m={x.m} autor={x.m.autor_usuario_id ? porId.get(x.m.autor_usuario_id) : undefined} />
-          : <NotaInterna key={x.clave} n={x.n!} autor={x.n!.usuario_id ? porId.get(x.n!.usuario_id) : undefined} />)}
+          : x.n
+            ? <NotaInterna key={x.clave} n={x.n} autor={x.n.usuario_id ? porId.get(x.n.usuario_id) : undefined} />
+            : <RegistroAsignacion key={x.clave} a={x.a!} />)}
         {!linea.length && <div className="empty-slots">Todavía no hay mensajes en esta conversación.</div>}
         <div ref={fin} />
       </div>
@@ -322,7 +325,7 @@ function Conversacion({ detalle, modo, yo, porId, sucursal, onVolver, onInfo, on
         </div>
         {modoNota ? (
           <textarea ref={campo} className="composer-texto" rows={2} value={textoNota} aria-label="Nota interna"
-            placeholder="Nota interna: la ven solo los usuarios del CRM, nunca el cliente. Enter para guardar, Shift + Enter para otra línea."
+            placeholder="Escribí una nota interna. Enter para guardar, Shift + Enter para otra línea."
             onChange={(e) => setTextoNota(e.target.value)} onKeyDown={enterEnvia} />
         ) : soloPlantilla ? (
           <p className="composer-aviso">
@@ -370,6 +373,17 @@ function Conversacion({ detalle, modo, yo, porId, sucursal, onVolver, onInfo, on
   );
 }
 
+/** Registro de una asignación dentro del chat (del bot, automática o manual): una línea chica centrada. */
+function RegistroAsignacion({ a }: { a: EntradaHistorial }) {
+  const hora = horaBandeja(a.creado_en) === horaLocal(a.creado_en) ? horaLocal(a.creado_en) : `${horaBandeja(a.creado_en)} · ${horaLocal(a.creado_en)}`;
+  return (
+    <div className="msg-registro" role="note">
+      <span>{a.descripcion}</span>
+      <span className="msg-registro-hora">{hora}</span>
+    </div>
+  );
+}
+
 /** Nota interna dentro del chat: la ven solo los usuarios del CRM. */
 function NotaInterna({ n, autor }: { n: Nota; autor?: Usuario }) {
   const hora = horaBandeja(n.creado_en) === horaLocal(n.creado_en) ? horaLocal(n.creado_en) : `${horaBandeja(n.creado_en)} · ${horaLocal(n.creado_en)}`;
@@ -378,7 +392,7 @@ function NotaInterna({ n, autor }: { n: Nota; autor?: Usuario }) {
       <div className="msg msg-nota">
         <div className="msg-author">Nota interna · {autor?.nombre ?? 'Usuario eliminado'}</div>
         {n.texto}
-        <div className="msg-time">{hora} · no la ve el cliente</div>
+        <div className="msg-time">{hora}</div>
       </div>
     </div>
   );
