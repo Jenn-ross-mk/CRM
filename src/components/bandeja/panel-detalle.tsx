@@ -58,7 +58,9 @@ function TabInfo({ detalle, modo, usuarios, yo, misSucursales, sucursalNombre, m
     u.activo && u.id !== lead.vendedor_id && (u.rol === 'vendedor' || u.rol === 'admin' || u.id === yo.id) &&
     (esAdmin || u.id === yo.id || (u.sucursal_id !== null && misSucursales.includes(u.sucursal_id)))
   );
-  const [destino, setDestino] = useState(String(opcionesReasignar[0]?.id ?? ''));
+  // Lo que eligió el usuario, mientras siga en la lista (después de reasignar, el nuevo vendedor sale de la lista).
+  const [elegido, setDestino] = useState('');
+  const destino = opcionesReasignar.some((u) => String(u.id) === elegido) ? elegido : String(opcionesReasignar[0]?.id ?? '');
   const disponibles = catalogo.filter((c) => !etiquetas.some((e) => e.id === c.id));
 
   const alternarEtapa = (orden: number, marcado: boolean) => {

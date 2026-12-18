@@ -236,13 +236,22 @@ export async function reasignarLead(leadId: number, vendedorId: number): Promise
 }
 
 /**
+ * Lo que dijo el cliente al cargarlo a mano (por teléfono, en persona…) se guarda como nota interna: no es un
+ * mensaje que haya llegado por WhatsApp, así que no abre la ventana de 24 horas ni cuenta como mensaje del cliente.
+ */
+async function guardarPrimerMensaje(admin: ReturnType<typeof crearClienteAdmin>, leadId: number, usuarioId: number, fd: FormData) {
+  const primerMensaje = texto(fd, 'mensaje');
+  if (primerMensaje) await admin.from('notas').insert({ lead_id: leadId, usuario_id: usuarioId, texto: `Primer mensaje del cliente: ${primerMensaje}` });
+}
+
+/**
  * Alta manual de un cliente que ya tenía un chat cerrado: se reabre ese chat con los datos nuevos, en lugar de crear
  * otro lead para la misma persona (así el bot y el CRM siguen usando una sola conversación por cliente).
  */
 async function reabrirCargado(leadId: number, fd: FormData, d: { usuario: { id: number; nombre: string }; vendedorId: number | null; sucursalId: number; sector: Sector; nombre: string }): Promise<Resultado> {
   const admin = crearClienteAdmin();
   const ahora = new Date().toISOString();
-  const { data: anterior } = await admin.from('leads').select('vendedor_id').eq('id', leadId).single<{ vendedor_id: number | null }>();
+  const { data: anterior } = await admin.from('leads').select('vendedor_id, sector').eq('id', leadId).single<{ vendedor_id: number | null; sector: Sector | null }>();
   const { data: reabierto, error: e } = await admin.from('leads').update({
     estado: d.vendedorId ? 'derivado' : 'asignacion_manual',
     modo: 'humano',
@@ -250,6 +259,8 @@ async function reabrirCargado(leadId: number, fd: FormData, d: { usuario: { id: 
     derivado_en: d.vendedorId ? ahora : null,
     sucursal_id: d.sucursalId,
     sector: d.sector,
+    // Las etapas son de cada sector: si cambia el sector, el pipeline empieza de nuevo.
+    ...(anterior?.sector !== d.sector ? { etapa_id: null } : {}),
     nombre_cliente: d.nombre,
     ...(texto(fd, 'vehiculo_interes') ? { vehiculo_interes: texto(fd, 'vehiculo_interes') } : {}),
     ...(formaPago(texto(fd, 'forma_pago')) ? { forma_pago: formaPago(texto(fd, 'forma_pago')) } : {}),
@@ -263,11 +274,7 @@ async function reabrirCargado(leadId: number, fd: FormData, d: { usuario: { id: 
     await admin.from('asignaciones').insert({ lead_id: leadId, vendedor_id: d.vendedorId, motivo: 'manual', asignado_por: d.usuario.id });
   }
   await admin.from('lead_historial').insert({ lead_id: leadId, tipo: 'asignacion', descripcion: `Chat reabierto: lo volvió a cargar a mano ${d.usuario.nombre}`, usuario_id: d.usuario.id });
-  const primerMensaje = texto(fd, 'mensaje');
-  if (primerMensaje) {
-    await admin.from('mensajes').insert({ lead_id: leadId, direccion: 'entrante', autor_tipo: 'cliente', tipo: 'texto', contenido: primerMensaje });
-    await admin.from('leads').update({ leido: true }).eq('id', leadId);
-  }
+  await guardarPrimerMensaje(admin, leadId, d.usuario.id, fd);
   refresh();
   return ok(String(leadId));
 }
@@ -347,11 +354,7 @@ export async function crearLead(fd: FormData): Promise<Resultado> {
   if (vendedorId) await admin.from('asignaciones').insert({ lead_id: lead.id, vendedor_id: vendedorId, motivo: 'manual', asignado_por: usuario.id });
   await admin.from('lead_historial').insert({ lead_id: lead.id, tipo: 'asignacion', descripcion: `Lead cargado a mano por ${usuario.nombre}`, usuario_id: usuario.id });
 
-  const primerMensaje = texto(fd, 'mensaje');
-  if (primerMensaje) {
-    await admin.from('mensajes').insert({ lead_id: lead.id, direccion: 'entrante', autor_tipo: 'cliente', tipo: 'texto', contenido: primerMensaje });
-    await admin.from('leads').update({ leido: true }).eq('id', lead.id);
-  }
+  await guardarPrimerMensaje(admin, lead.id, usuario.id, fd);
   refresh();
   return ok(String(lead.id));
 }
@@ -394,11 +397,17 @@ export async function reabrirLead(leadId: number): Promise<Resultado> {
   if (!esGestion) return error('Solo un administrador o supervisor puede reabrir un chat.');
   const { data: lead } = await supabase.from('leads').select('vendedor_id').eq('id', leadId).maybeSingle<Pick<Lead, 'vendedor_id'>>();
   if (!lead) return error('No se encontró el lead.');
-  const { data, error: e } = await supabase.from('leads').update({ estado: lead.vendedor_id ? 'derivado' : 'asignacion_manual' })
+  // Si su vendedor fue dado de baja, vuelve sin asignar (igual que cuando el cliente escribe y se reabre solo).
+  const { data: vendedor } = lead.vendedor_id
+    ? await crearClienteAdmin().from('usuarios').select('nombre, activo').eq('id', lead.vendedor_id).maybeSingle<{ nombre: string; activo: boolean }>()
+    : { data: null };
+  const sigue = !!vendedor?.activo;
+  const { data, error: e } = await supabase.from('leads').update({ estado: sigue ? 'derivado' : 'asignacion_manual', ...(sigue ? {} : { vendedor_id: null }) })
     .eq('id', leadId).eq('estado', 'cerrado').select('id');
   if (e) return error(e);
   if (!data?.length) return error('Este chat no está cerrado o no tenés permiso para reabrirlo.');
-  await supabase.from('lead_historial').insert({ lead_id: leadId, tipo: 'sistema', descripcion: `Chat reabierto por ${usuario.nombre}`, usuario_id: usuario.id });
+  const detalle = sigue ? '' : vendedor ? `. Su vendedor (${vendedor.nombre}) está dado de baja: queda para asignación manual` : '';
+  await supabase.from('lead_historial').insert({ lead_id: leadId, tipo: 'sistema', descripcion: `Chat reabierto por ${usuario.nombre}${detalle}`, usuario_id: usuario.id });
   refresh();
   return ok('Chat reabierto.');
 }

@@ -108,9 +108,10 @@ export async function marcarTurnoRealizado(id: number): Promise<Resultado> {
 export async function cerrarAgenda(id: number, estado: 'hecho' | 'rechazado'): Promise<Resultado> {
   if (estado !== 'hecho' && estado !== 'rechazado') return error('Estado inválido.');
   const { supabase } = await contexto();
-  const { data, error: e } = await supabase.from('turnos').update({ estado }).eq('id', id).neq('tipo', 'test_drive').select('id');
+  // Solo mientras está pendiente: una llamada o visita ya hecha o cancelada no cambia más.
+  const { data, error: e } = await supabase.from('turnos').update({ estado }).eq('id', id).neq('tipo', 'test_drive').eq('estado', 'pendiente').select('id');
   if (e) return error(e);
-  if (!data?.length) return error('No tenés permiso para modificar esta agenda.');
+  if (!data?.length) return error('Esta agenda ya se realizó o se canceló, o no tenés permiso para modificarla.');
   refresh();
   return ok();
 }
