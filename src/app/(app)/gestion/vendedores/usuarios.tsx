@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { cambiarActivo, eliminarUsuario, enviarRestablecerPassword, guardarUsuario } from '@/app/acciones/equipo';
 import { ETIQUETA_ROL } from '@/components/navegacion';
-import { Avatar, SlideOver, Toast, useAccion } from '@/components/ui';
+import { alEnviar, Avatar, SlideOver, Toast, useAccion } from '@/components/ui';
 import { ETIQUETA_SECTOR, SECTORES_VENTA, etiquetaSector } from '@/lib/constantes';
 import type { Rol, Sucursal, Usuario } from '@/lib/tipos';
 
@@ -73,7 +73,7 @@ function FormUsuario({ usuario, aCargo, sucursales, yoId, onListo }: { usuario: 
           </div>
         </div>
       )}
-      <form className="detail-block" style={{ padding: '0 0 16px' }} action={(fd) => guardar.ejecutar(() => guardarUsuario(usuario?.id ?? null, fd), (r) => r.ok && onListo())}>
+      <form className="detail-block" style={{ padding: '0 0 16px' }} onSubmit={alEnviar((fd) => guardar.ejecutar(() => guardarUsuario(usuario?.id ?? null, fd), (r) => r.ok && onListo()))}>
         <p className="detail-label">{esNuevo ? 'Datos del nuevo usuario' : 'Editar datos'}</p>
         <div className="fld" style={{ marginBottom: 9 }}><label>Nombre</label><input name="nombre" defaultValue={usuario?.nombre} placeholder="Ej: Wildo Villar" required /></div>
         <div className="fld" style={{ marginBottom: 9 }}><label>Rol</label>

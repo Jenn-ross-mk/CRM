@@ -8,12 +8,12 @@ import { actualizarDatosLead, agregarEtiqueta, agregarEtiquetas, agregarNota, ca
 import { ETIQUETA_CANAL, ETIQUETA_TIPO_TURNO, FORMAS_PAGO, HORAS_TURNO, colorEtiqueta, etapasDe, etiquetaFormaPago, ordenEtapa, ordenFinal } from '@/lib/constantes';
 import type { DetalleLead } from '@/lib/datos';
 import { diasDesde, fechaCorta, fechaLocal, fechaTurno, horaBandeja, horaLocal } from '@/lib/fechas';
-import type { Etiqueta, TipoTurno, Usuario } from '@/lib/tipos';
+import type { Etiqueta, TipoTurno, Miembro } from '@/lib/tipos';
 import { Iconos } from '../iconos';
-import { Toast, useAccion, Vacio } from '../ui';
+import { alEnviar, Toast, useAccion, Vacio } from '../ui';
 import type { PropsBandeja } from './bandeja';
 
-type Props = PropsBandeja & { detalle: DetalleLead; porId: Map<number, Usuario>; sucursalNombre: Map<number, string>; onVolver?: () => void; onContraer?: () => void };
+type Props = PropsBandeja & { detalle: DetalleLead; porId: Map<number, Miembro>; sucursalNombre: Map<number, string>; onVolver?: () => void; onContraer?: () => void };
 
 export function PanelDetalle(props: Props) {
   const [tab, setTab] = useState<'info' | 'actividad' | 'recordatorios'>('info');
@@ -76,7 +76,7 @@ function TabInfo({ detalle, modo, usuarios, yo, misSucursales, sucursalNombre, m
           <button className="btn-link" style={{ fontSize: 10 }} onClick={() => setEditando(!editando)}>{editando ? 'Cancelar' : 'Editar'}</button>
         </p>
         {editando ? (
-          <form action={(fd) => datos.ejecutar(() => actualizarDatosLead(lead.id, fd), (r) => r.ok && setEditando(false))}>
+          <form onSubmit={alEnviar((fd) => datos.ejecutar(() => actualizarDatosLead(lead.id, fd), (r) => r.ok && setEditando(false)))}>
             <div className="fld" style={{ marginBottom: 8 }}><label>Nombre del cliente</label><input name="nombre_cliente" defaultValue={lead.nombre_cliente ?? ''} placeholder={lead.nombre} /></div>
             <div className="fld" style={{ marginBottom: 8 }}>
               <label>Vehículo de interés</label>
@@ -169,7 +169,9 @@ function TabActividad({ detalle, porId, etapas }: Props) {
   const accionNota = useAccion();
   const plantilla = useAccion();
   const primero = mensajes[0];
-  const sinRespuesta = lead.vendedor_id !== null && diasDesde(lead.ultimo_mensaje_en) >= 1;
+  // Recuperación: el último mensaje no es del vendedor (el cliente o el bot quedaron sin seguimiento) y pasó al menos un día.
+  // Si el último en escribir fue el vendedor, se espera la respuesta del cliente: no hace falta otra plantilla.
+  const sinRespuesta = lead.vendedor_id !== null && lead.ultimo_autor_tipo !== 'vendedor' && diasDesde(lead.ultimo_mensaje_en) >= 1;
   const etapaActual = etapas.find((e) => e.id === lead.etapa_id)?.nombre ?? 'Nuevo';
 
   return (

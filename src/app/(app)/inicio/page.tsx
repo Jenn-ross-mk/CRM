@@ -1,5 +1,5 @@
 import { crearClienteServidor } from '@/lib/supabase/server';
-import { listarSucursales, listarUsuarios, listarVentas, rangoMes } from '@/lib/datos';
+import { listarSucursales, listarUsuarios, rangoMes, rankingVentas } from '@/lib/datos';
 import { mesClave, nombreMes } from '@/lib/fechas';
 import { calcularRanking } from '@/lib/ranking';
 import { exigirRol } from '@/lib/sesion';
@@ -13,7 +13,7 @@ export default async function InicioPage() {
   const [comunicados, giras, ventas, usuarios, sucursales] = await Promise.all([
     supabase.from('comunicados').select('*').eq('activo', true).order('creado_en', { ascending: false }),
     supabase.from('giras_plan_ahorro').select('*').gte('fecha_hora', new Date().toISOString()).order('fecha_hora'),
-    listarVentas(rangoMes(mes)),
+    rankingVentas(rangoMes(mes)),
     listarUsuarios(),
     listarSucursales(),
   ]);

@@ -1,20 +1,22 @@
 'use client';
 
 import { useState } from 'react';
-import { agregarCampoExtra, crearVenta } from '@/app/acciones/ventas';
-import { SlideOver, Toast, useAccion } from '@/components/ui';
+import { agregarCampoExtra, crearVenta, editarVenta, eliminarVenta } from '@/app/acciones/ventas';
+import { alEnviar, SlideOver, Toast, useAccion } from '@/components/ui';
 import { ETIQUETA_SECTOR, SECTORES_VENTA, etiquetaSector } from '@/lib/constantes';
 import { fechaLarga, fechaLocal } from '@/lib/fechas';
-import type { Sucursal, Usuario, Venta } from '@/lib/tipos';
+import type { Sucursal, Miembro, Venta } from '@/lib/tipos';
 
 const pesos = (n: number | null) => (n === null ? '—' : n.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }));
 
-type Props = { ventas: Venta[]; nombres: Record<number, string>; sucursales: Sucursal[]; vendedores: Usuario[]; modelos: string[] };
+type Props = { ventas: Venta[]; nombres: Record<number, string>; sucursales: Sucursal[]; vendedores: Miembro[]; modelos: string[] };
 
 export function TablaVentas({ ventas, nombres, sucursales, vendedores, modelos }: Props) {
   const [abiertaId, setAbiertaId] = useState<number | null>(null);
   const [nueva, setNueva] = useState(false);
+  const [editandoId, setEditandoId] = useState<number | null>(null);
   const abierta = ventas.find((v) => v.id === abiertaId) ?? null;
+  const editando = ventas.find((v) => v.id === editandoId) ?? null;
   const nombreSuc = (id: number | null) => sucursales.find((s) => s.id === id)?.nombre ?? '—';
 
   return (
@@ -43,7 +45,11 @@ export function TablaVentas({ ventas, nombres, sucursales, vendedores, modelos }
       </div>
 
       <SlideOver abierto={!!abierta} titulo="Detalle de la venta" onCerrar={() => setAbiertaId(null)}>
-        {abierta && <DetalleVenta venta={abierta} vendedor={(abierta.vendedor_id !== null && nombres[abierta.vendedor_id]) || '—'} sucursal={nombreSuc(abierta.sucursal_id)} />}
+        {abierta && <DetalleVenta venta={abierta} vendedor={(abierta.vendedor_id !== null && nombres[abierta.vendedor_id]) || '—'} sucursal={nombreSuc(abierta.sucursal_id)}
+          onEditar={() => { setEditandoId(abierta.id); setAbiertaId(null); }} onBorrada={() => setAbiertaId(null)} />}
+      </SlideOver>
+      <SlideOver abierto={!!editando} titulo="Modificar venta" onCerrar={() => setEditandoId(null)}>
+        {editando && <FormVenta key={editando.id} venta={editando} vendedores={vendedores} sucursales={sucursales} modelos={modelos} onListo={() => setEditandoId(null)} />}
       </SlideOver>
       <SlideOver abierto={nueva} titulo="Registrar venta" onCerrar={() => setNueva(false)}>
         <FormVenta vendedores={vendedores} sucursales={sucursales} modelos={modelos} onListo={() => setNueva(false)} />
@@ -52,10 +58,11 @@ export function TablaVentas({ ventas, nombres, sucursales, vendedores, modelos }
   );
 }
 
-function DetalleVenta({ venta, vendedor, sucursal }: { venta: Venta; vendedor: string; sucursal: string }) {
+function DetalleVenta({ venta, vendedor, sucursal, onEditar, onBorrada }: { venta: Venta; vendedor: string; sucursal: string; onEditar: () => void; onBorrada: () => void }) {
   const [k, setK] = useState('');
   const [v, setV] = useState('');
   const { pendiente, resultado, ejecutar } = useAccion();
+  const borrar = useAccion();
   return (
     <>
       <div className="venta-hero">
@@ -69,7 +76,20 @@ function DetalleVenta({ venta, vendedor, sucursal }: { venta: Venta; vendedor: s
         <div className="field-row"><span className="field-key">Vendedor</span><span className="field-val">{vendedor}</span></div>
         <div className="field-row"><span className="field-key">Sucursal</span><span className="field-val">{sucursal}</span></div>
         <div className="field-row"><span className="field-key">Fecha</span><span className="field-val">{fechaLarga(venta.fecha)}</span></div>
-        {venta.lead_id && <div className="field-row"><span className="field-key">Origen</span><span className="field-val">Lead del CRM</span></div>}
+        <div className="field-row"><span className="field-key">Origen</span><span className="field-val">{venta.lead_id ? 'Lead del CRM' : 'Cargada a mano'}</span></div>
+        {venta.lead_id ? (
+          <p className="dcard-sub" style={{ margin: '10px 0 0' }}>Para corregirla, cambiá la etapa del lead: si vuelve atrás, la venta se borra sola.</p>
+        ) : (
+          <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+            <button type="button" className="alert-btn" onClick={onEditar}>Modificar</button>
+            <button type="button" className="btn-danger-outline" disabled={borrar.pendiente} onClick={() => {
+              if (confirm(`¿Borrar la venta de ${venta.vehiculo} a ${venta.cliente_nombre}? Deja de contar en el ranking y no se puede deshacer.`)) {
+                borrar.ejecutar(() => eliminarVenta(venta.id), (r) => r.ok && onBorrada());
+              }
+            }}>{borrar.pendiente ? 'Borrando…' : 'Borrar venta'}</button>
+          </div>
+        )}
+        <Toast resultado={borrar.resultado?.ok ? null : borrar.resultado} />
       </div>
       <div className="detail-block" style={{ padding: '16px 0 0', borderTop: '1px solid var(--silver-light)' }}>
         <p className="detail-label">Datos adicionales</p>
@@ -87,30 +107,35 @@ function DetalleVenta({ venta, vendedor, sucursal }: { venta: Venta; vendedor: s
   );
 }
 
-function FormVenta({ vendedores, sucursales, modelos, onListo }: { vendedores: Usuario[]; sucursales: Sucursal[]; modelos: string[]; onListo: () => void }) {
+/** Alta de una venta o, con `venta`, corrección de una cargada a mano. */
+function FormVenta({ venta, vendedores, sucursales, modelos, onListo }: { venta?: Venta; vendedores: Miembro[]; sucursales: Sucursal[]; modelos: string[]; onListo: () => void }) {
   const { pendiente, resultado, ejecutar } = useAccion();
+  // Si el vendedor de la venta ya no está activo, igual aparece para no cambiarlo sin querer.
+  const opciones = venta?.vendedor_id && !vendedores.some((v) => v.id === venta.vendedor_id)
+    ? [...vendedores, { id: venta.vendedor_id, nombre: 'Vendedor actual (inactivo)', sector: null } as Miembro]
+    : vendedores;
   return (
-    <form action={(fd) => ejecutar(() => crearVenta(fd), (r) => r.ok && onListo())}>
+    <form onSubmit={alEnviar((fd) => ejecutar(() => (venta ? editarVenta(venta.id, fd) : crearVenta(fd)), (r) => r.ok && onListo()))}>
       <div className="detail-block" style={{ padding: '0 0 16px' }}>
         <p className="detail-label">Datos de la venta</p>
-        <div className="fld" style={{ marginBottom: 9 }}><label>Cliente</label><input name="cliente" required /></div>
-        <div className="fld" style={{ marginBottom: 9 }}><label>Vehículo</label><input name="vehiculo" list="lista-modelos-venta" required placeholder="Ej: Onix" /><datalist id="lista-modelos-venta">{modelos.map((m) => <option key={m} value={m} />)}</datalist></div>
+        <div className="fld" style={{ marginBottom: 9 }}><label>Cliente</label><input name="cliente" defaultValue={venta?.cliente_nombre} required /></div>
+        <div className="fld" style={{ marginBottom: 9 }}><label>Vehículo</label><input name="vehiculo" list="lista-modelos-venta" defaultValue={venta?.vehiculo} required placeholder="Ej: Onix" /><datalist id="lista-modelos-venta">{modelos.map((m) => <option key={m} value={m} />)}</datalist></div>
         <div className="fld" style={{ marginBottom: 9 }}><label>Vendedor</label>
-          <select name="vendedor_id" required>{vendedores.map((v) => <option key={v.id} value={v.id}>{v.nombre} · {etiquetaSector(v.sector)}</option>)}</select>
+          <select name="vendedor_id" defaultValue={venta?.vendedor_id ?? undefined} required>{opciones.map((v) => <option key={v.id} value={v.id}>{v.nombre}{v.sector ? ` · ${etiquetaSector(v.sector)}` : ''}</option>)}</select>
         </div>
         <div className="form-grid" style={{ marginBottom: 9 }}>
           <div className="fld"><label>Sucursal</label>
-            <select name="sucursal_id" defaultValue=""><option value="">La del vendedor</option>{sucursales.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}</select>
+            <select name="sucursal_id" defaultValue={venta?.sucursal_id ?? ''}><option value="">La del vendedor</option>{sucursales.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}</select>
           </div>
-          <div className="fld"><label>Fecha</label><input type="date" name="fecha" defaultValue={fechaLocal()} /></div>
+          <div className="fld"><label>Fecha</label><input type="date" name="fecha" defaultValue={venta?.fecha ?? fechaLocal()} /></div>
         </div>
         <div className="form-grid">
           <div className="fld"><label>Sector</label>
-            <select name="sector" defaultValue=""><option value="">El del vendedor</option>{SECTORES_VENTA.map((s) => <option key={s} value={s}>{ETIQUETA_SECTOR[s]}</option>)}</select>
+            <select name="sector" defaultValue={venta?.sector ?? ''}><option value="">El del vendedor</option>{SECTORES_VENTA.map((s) => <option key={s} value={s}>{ETIQUETA_SECTOR[s]}</option>)}</select>
           </div>
-          <div className="fld"><label>Monto ($)</label><input name="monto" inputMode="decimal" placeholder="30.000.000" /></div>
+          <div className="fld"><label>Monto ($)</label><input name="monto" inputMode="decimal" defaultValue={venta?.monto != null ? venta.monto.toLocaleString('es-AR') : ''} placeholder="30.000.000" /></div>
         </div>
-        <button className="alert-btn" style={{ width: '100%', marginTop: 12, padding: '10px 12px' }} disabled={pendiente}>Registrar venta</button>
+        <button className="alert-btn" style={{ width: '100%', marginTop: 12, padding: '10px 12px' }} disabled={pendiente}>{venta ? 'Guardar cambios' : 'Registrar venta'}</button>
         <Toast resultado={resultado?.ok ? null : resultado} />
       </div>
     </form>

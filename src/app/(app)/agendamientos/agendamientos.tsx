@@ -5,10 +5,10 @@ import { crearAlerta, eliminarAlerta, marcarAlertaHecha } from '@/app/acciones/a
 import { agendarContacto, solicitarTurno } from '@/app/acciones/test-drives';
 import { AccionesAgenda } from '@/components/acciones-agenda';
 import { Calendario } from '@/components/calendario';
-import { Toast, useAccion, Vacio } from '@/components/ui';
+import { alEnviar, Toast, useAccion, Vacio } from '@/components/ui';
 import { ETIQUETA_TIPO_TURNO, HORAS_TURNO } from '@/lib/constantes';
 import { fechaLocal, fechaTexto, fechaTurno, horaLocal, tituloDia } from '@/lib/fechas';
-import type { Alerta, Sucursal, TipoTurno, Turno, Usuario } from '@/lib/tipos';
+import type { Alerta, Sucursal, TestDriveOcupado, TipoTurno, Turno, Usuario } from '@/lib/tipos';
 
 type Lead = { id: number; nombre: string; telefono: string | null };
 type Tipo = TipoTurno | 'nota';
@@ -45,8 +45,10 @@ function estadoTurno(t: Turno): Item['estado'] {
 }
 const vencido = (t: Turno, hoy: string) => (t.estado === 'pendiente' || t.estado === 'aprobado') && fechaLocal(t.fecha_hora) < hoy;
 
-export function Agendamientos({ turnos, alertas, sucursales, modelos, leads, yo }: {
+export function Agendamientos({ turnos, ocupados, alertas, sucursales, modelos, leads, yo }: {
   turnos: Turno[];
+  /** Test drives ya pedidos o aprobados de todos los vendedores (solo horario y vehículo). */
+  ocupados: TestDriveOcupado[];
   alertas: Alerta[];
   sucursales: Sucursal[];
   modelos: string[];
@@ -140,7 +142,7 @@ export function Agendamientos({ turnos, alertas, sucursales, modelos, leads, yo 
         </div>
         {dia < hoy ? <Vacio>Elegí un día a partir de hoy para agendar.</Vacio>
           : tipo === 'nota' ? <FormNota dia={dia} leads={leads} accion={accion} />
-          : tipo === 'test_drive' ? <FormTestDrive dia={dia} turnos={turnos} yo={yo} sucursales={sucursales} modelos={modelos} leads={leads} accion={accion} />
+          : tipo === 'test_drive' ? <FormTestDrive dia={dia} ocupados={ocupados} yo={yo} sucursales={sucursales} modelos={modelos} leads={leads} accion={accion} />
           : <FormContacto key={tipo} tipo={tipo} dia={dia} leads={leads} accion={accion} />}
       </div>
 
@@ -212,22 +214,22 @@ function FormNota({ dia, leads, accion }: { dia: string; leads: Lead[]; accion: 
   );
 }
 
-function FormTestDrive({ dia, turnos, yo, sucursales, modelos, leads, accion }: {
-  dia: string; turnos: Turno[]; yo: Usuario; sucursales: Sucursal[]; modelos: string[]; leads: Lead[]; accion: Accion;
+function FormTestDrive({ dia, ocupados: tomados, yo, sucursales, modelos, leads, accion }: {
+  dia: string; ocupados: TestDriveOcupado[]; yo: Usuario; sucursales: Sucursal[]; modelos: string[]; leads: Lead[]; accion: Accion;
 }) {
   const [sucursalId, setSucursalId] = useState(String(yo.sucursal_id ?? sucursales[0]?.id ?? ''));
   const [cliente, setCliente] = useState('');
   const [telefono, setTelefono] = useState('');
   const [leadId, setLeadId] = useState('');
   // Turnos ya tomados ese día en la sucursal (de cualquier vendedor), para no pedir un horario ocupado.
-  const ocupados = turnos.filter((t) => t.tipo === 'test_drive' && t.estado !== 'rechazado' && String(t.sucursal_id) === sucursalId && fechaLocal(t.fecha_hora) === dia);
+  const ocupados = tomados.filter((t) => String(t.sucursal_id) === sucursalId && fechaLocal(t.fecha_hora) === dia);
   const elegirLead = (id: string) => {
     setLeadId(id);
     const l = leads.find((x) => String(x.id) === id);
     if (l) { setCliente(l.nombre); setTelefono(l.telefono ?? ''); }
   };
   return (
-    <form action={(fd) => accion.ejecutar(() => solicitarTurno(fd), (r) => { if (r.ok) { setCliente(''); setTelefono(''); setLeadId(''); } })}>
+    <form onSubmit={alEnviar((fd, form) => accion.ejecutar(() => solicitarTurno(fd), (r) => { if (r.ok) { form.reset(); setCliente(''); setTelefono(''); setLeadId(''); } }))}>
       <p className="dcard-sub" style={{ marginTop: 0 }}>Queda pendiente de aprobación. La alerta se crea cuando se aprueba.</p>
       <input type="hidden" name="fecha" value={dia} />
       <input type="hidden" name="lead_id" value={leadId} />

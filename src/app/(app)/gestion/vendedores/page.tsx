@@ -1,4 +1,4 @@
-import { listarSucursales, listarUsuarios } from '@/lib/datos';
+import { listarSucursales, listarUsuariosCompletos } from '@/lib/datos';
 import { exigirRol } from '@/lib/sesion';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { GestionUsuarios } from './usuarios';
@@ -7,7 +7,7 @@ export default async function VendedoresPage() {
   const { usuario } = await exigirRol(['admin']);
   const supabase = await crearClienteServidor();
   const [usuarios, sucursales, { data: supervisadas }] = await Promise.all([
-    listarUsuarios(),
+    listarUsuariosCompletos(),
     listarSucursales(),
     supabase.from('supervisor_sucursales').select('usuario_id, sucursal_id'),
   ]);

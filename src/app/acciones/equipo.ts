@@ -31,7 +31,7 @@ const BLOQUEO = '876000h';
  * Alta: se crea la cuenta de login en Supabase Auth y el trigger de la base la vincula (o crea) en `usuarios`.
  */
 export async function guardarUsuario(id: number | null, fd: FormData): Promise<Resultado> {
-  const { esAdmin } = await contexto();
+  const { esAdmin, usuario: yo } = await contexto();
   if (!esAdmin) return error('Solo un administrador puede gestionar usuarios.');
 
   const nombre = texto(fd, 'nombre');
@@ -57,6 +57,8 @@ export async function guardarUsuario(id: number | null, fd: FormData): Promise<R
   if (rol === 'vendedor' && !sucursal_id) return error('Elegí la sucursal del vendedor.');
   if (rol === 'supervisor' && !sucursal_id && !supervisadas.length) return error('Elegí al menos una sucursal para el supervisor.');
   if (password && password.length < 8) return error('La contraseña provisoria debe tener al menos 8 caracteres.');
+  // Nadie se saca a sí mismo el rol de administrador (lo tiene que hacer otro admin). La base además exige que quede uno activo.
+  if (id === yo.id && rol !== 'admin') return error('No podés quitarte el rol de administrador a vos mismo. Pedíselo a otro administrador.');
 
   const admin = crearClienteAdmin();
   let usuarioId = id;

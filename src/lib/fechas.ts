@@ -20,6 +20,11 @@ export function instanteLocal(fecha: string, hora: string): string {
   return new Date(`${fecha}T${hora}:00${OFFSET}`).toISOString();
 }
 
+/** Si un instante ya pasó (con un minuto de margen, para el que elige la hora actual). */
+export function yaPaso(instante: string, ahora: Date = new Date()): boolean {
+  return Date.parse(instante) < ahora.getTime() - 60000;
+}
+
 /** Diferencia en días calendario (hoy - fecha) en hora local. */
 export function diasDesde(d: Date | string, ahora: Date = new Date()): number {
   const a = Date.parse(fechaLocal(ahora));

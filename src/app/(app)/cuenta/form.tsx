@@ -1,15 +1,13 @@
 'use client';
 
-import { useRef } from 'react';
 import { cambiarMiPassword } from '@/app/acciones/auth';
-import { Toast, useAccion } from '@/components/ui';
+import { alEnviar, Toast, useAccion } from '@/components/ui';
 
 /** Cambio de la contraseña propia, estando logueado (no hace falta el email de recuperación). */
 export function FormMiPassword() {
-  const form = useRef<HTMLFormElement>(null);
   const accion = useAccion();
   return (
-    <form ref={form} action={(fd) => accion.ejecutar(() => cambiarMiPassword(fd), (r) => r.ok && form.current?.reset())}>
+    <form onSubmit={alEnviar((fd, form) => accion.ejecutar(() => cambiarMiPassword(fd), (r) => r.ok && form.reset()))}>
       <div className="fld" style={{ marginBottom: 9 }}>
         <label htmlFor="password">Contraseña nueva</label>
         <input id="password" name="password" type="password" minLength={8} placeholder="Mínimo 8 caracteres" autoComplete="new-password" required />

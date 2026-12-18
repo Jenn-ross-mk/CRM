@@ -13,9 +13,9 @@ export const filtroDesdeUrl = (modo: 'vendedor' | 'gestion', f?: string, v?: str
 };
 
 /** Sin asignar: todavía no tiene vendedor (la atiende el bot o espera un vendedor). */
-export const esSinAsignar = (l: LeadBandeja) => !l.vendedor_id;
+export const esSinAsignar = (l: Pick<LeadBandeja, 'vendedor_id'>) => !l.vendedor_id;
 
-export const pasaFiltro = (l: LeadBandeja, filtro: FiltroBandeja, yoId: number) => {
+export const pasaFiltro = (l: Pick<LeadBandeja, 'leido' | 'vendedor_id'>, filtro: FiltroBandeja, yoId: number) => {
   switch (filtro) {
     case 'no': return !l.leido;
     case 'si': return l.leido;

@@ -2,12 +2,12 @@
 
 import { useMemo, useState } from 'react';
 import { cargarHorario, eliminarHorario } from '@/app/acciones/horarios';
-import { Toast, useAccion, Vacio } from '@/components/ui';
+import { alEnviar, Toast, useAccion, Vacio } from '@/components/ui';
 import { etiquetaSector } from '@/lib/constantes';
 import { fechaTexto, horaCorta, tituloDia } from '@/lib/fechas';
-import type { Horario, Sucursal, Usuario } from '@/lib/tipos';
+import type { Horario, Sucursal, Miembro } from '@/lib/tipos';
 
-type Props = { horarios: Horario[]; vendedores: Usuario[]; sucursales: Sucursal[]; hoy: string };
+type Props = { horarios: Horario[]; vendedores: Miembro[]; sucursales: Sucursal[]; hoy: string };
 
 /**
  * Horarios de los vendedores por fecha concreta (varían semana a semana).
@@ -42,7 +42,7 @@ export function GestionHorarios({ horarios, vendedores, sucursales, hoy }: Props
         <div className="dcard">
           <h3>Cargar horario</h3>
           <p className="dcard-sub">Para un día o para varios días seguidos</p>
-          <form action={(fd) => crear.ejecutar(() => cargarHorario(fd))}>
+          <form onSubmit={alEnviar((fd, form) => crear.ejecutar(() => cargarHorario(fd), (r) => r.ok && form.reset()))}>
             <div className="form-grid">
               <div className="fld" style={{ gridColumn: '1/-1' }}><label>Vendedor</label>
                 <select name="usuario_id" required defaultValue="">
