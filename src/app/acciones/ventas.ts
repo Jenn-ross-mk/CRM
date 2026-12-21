@@ -5,11 +5,20 @@ import { contexto, error, ok, texto } from '@/lib/acciones';
 import { SECTORES_VENTA } from '@/lib/constantes';
 import type { CampoExtra, Resultado, Sector } from '@/lib/tipos';
 
-/** "$ 30.000.000,50" -> 30000000.5 (formato argentino). Vacío o inválido -> null. */
+/**
+ * Monto escrito a mano -> número. Se acepta el formato argentino y el que usa punto para los centavos:
+ * "$ 30.000.000,50" / "30000000,50" / "30000000.50" -> 30000000.5 · "1.500" / "30.000.000" -> miles.
+ * Con coma, la coma es la de los centavos y los puntos son de miles. Sin coma, el último punto seguido de 1 o 2
+ * cifras al final es el de los centavos; los demás puntos son de miles. Vacío o inválido -> null.
+ */
 function monto(valor: string): number | null {
-  const limpio = valor.replace(/[^\d,.-]/g, '').replace(/\./g, '').replace(',', '.');
-  const n = Number(limpio);
-  return limpio && Number.isFinite(n) ? n : null;
+  const limpio = valor.replace(/[^\d,.-]/g, '');
+  if (!limpio) return null;
+  const normal = limpio.includes(',')
+    ? limpio.replace(/\./g, '').replace(',', '.')
+    : limpio.replace(/\.(?=.*\.)/g, '').replace(/\.(\d{3})$/, '$1');
+  const n = Number(normal);
+  return Number.isFinite(n) ? n : null;
 }
 
 /** Datos del formulario de venta (alta o edición), ya validados. */
