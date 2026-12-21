@@ -1010,3 +1010,20 @@ button,input,select,textarea{font-family:inherit;}
 /* Bandeja: botón para seguir mostrando conversaciones (se dibujan de a 200). */
 .inbox-mas{display:block;width:calc(100% - 24px);margin:10px 12px 14px;padding:8px 10px;border:1px dashed var(--silver,#c9d1dc);border-radius:6px;background:#fff;color:var(--navy-800);font:inherit;font-size:12px;font-weight:600;cursor:pointer;}
 .inbox-mas:hover{background:#f4f6f9;}
+
+/* Aviso rojo de "solo plantilla" arriba del chat y botón / vista previa de plantillas en el cuadro de escritura. */
+.conv-plantilla-aviso{margin:10px 22px 0;padding:10px 14px;border-radius:8px;background:#E00000;color:#FFFFFF;font-size:13px;font-weight:600;display:flex;align-items:center;gap:12px;}
+.conv-plantilla-icono{font-size:18px;line-height:1;flex:none;}
+.conv-plantilla-texto{flex:1;line-height:1.35;}
+.conv-plantilla-aviso button{flex:none;background:#FFFFFF;color:#E00000;border:none;border-radius:7px;padding:7px 13px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;}
+.composer-caja{position:relative;}
+.composer-texto:disabled{background:transparent;cursor:not-allowed;}
+.composer-plantillas{display:flex;align-items:center;gap:6px;margin-left:4px;border:1px solid var(--navy-800);color:var(--navy-800);background:#FFFFFF;border-radius:7px;padding:5px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;}
+.composer-plantillas svg{width:15px;height:15px;}
+.composer-plantillas.active,.composer-plantillas:hover{background:var(--navy-800);color:#FFFFFF;}
+.composer-caja .send-btn-bloqueado{opacity:.4;cursor:not-allowed;}
+.plantilla-panel{position:absolute;left:8px;bottom:46px;width:min(420px,calc(100% - 16px));background:#FFFFFF;border:1px solid #D1D5DB;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.15);padding:12px 14px;z-index:20;}
+.plantilla-titulo{margin:0;font-size:12px;font-weight:700;color:var(--navy-800);}
+.plantilla-cuerpo{margin:8px 0 10px;font-size:12.5px;line-height:1.45;color:#374151;background:#F7F8FA;border-radius:8px;padding:9px 11px;}
+.plantilla-acciones{display:flex;justify-content:flex-end;align-items:center;gap:12px;}
+@media (max-width: 900px){ .conv-plantilla-aviso{margin:8px 12px 0;flex-wrap:wrap;} }

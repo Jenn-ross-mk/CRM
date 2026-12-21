@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import { agregarNota, enviarArchivo, enviarMensaje, marcarLeido, reabrirLead, usarPlantilla } from '@/app/acciones/leads';
-import { ADJUNTOS, ETIQUETA_CANAL, colorEtiqueta, ETIQUETA_ESTADO_LEAD, dentroDeVentanaWhatsapp, etiquetaMotivoCierre, etiquetaSector, tipoAdjunto } from '@/lib/constantes';
+import { ADJUNTOS, ETIQUETA_CANAL, colorEtiqueta, ETIQUETA_ESTADO_LEAD, dentroDeVentanaWhatsapp, etiquetaMotivoCierre, etiquetaSector, PLANTILLA_SEGUIMIENTO, tipoAdjunto } from '@/lib/constantes';
 import type { DetalleLead } from '@/lib/datos';
 import { fechaCorta, horaBandeja, horaLocal } from '@/lib/fechas';
 import { crearClienteNavegador } from '@/lib/supabase/client';
@@ -262,6 +262,7 @@ function Conversacion({ detalle, modo, yo, porId, sucursal, onVolver, onInfo, on
   const { pendiente, resultado, ejecutar } = useAccion();
   const reabrir = useAccion();
   const plantilla = useAccion();
+  const [verPlantilla, setVerPlantilla] = useState(false);
   const cerrado = lead.estado === 'cerrado';
   // WhatsApp solo acepta texto libre dentro de las 24 horas del último mensaje del cliente; después, la plantilla.
   const soloPlantilla = lead.canal !== 'whatsapp' || !dentroDeVentanaWhatsapp(lead.ultima_interaccion);
@@ -341,6 +342,17 @@ function Conversacion({ detalle, modo, yo, porId, sucursal, onVolver, onInfo, on
           <Toast resultado={reabrir.resultado?.ok ? null : reabrir.resultado} />
         </div>
       )}
+      {!cerrado && soloPlantilla && (
+        <div className="conv-plantilla-aviso" role="alert">
+          <span className="conv-plantilla-icono" aria-hidden>⚠</span>
+          <span className="conv-plantilla-texto">
+            {lead.canal === 'whatsapp'
+              ? 'Pasaron más de 24 horas desde el último mensaje del cliente. WhatsApp solo deja escribirle con una plantilla.'
+              : 'Este cliente no escribió por WhatsApp: solo se le puede mandar una plantilla.'}
+          </span>
+          <button type="button" onClick={() => { setModoNota(false); setVerPlantilla(true); }}>Enviar plantilla</button>
+        </div>
+      )}
       <div className="messages">
         {linea.map((x) => x.m
           ? <Burbuja key={x.clave} m={x.m} autor={x.m.autor_usuario_id ? porId.get(x.m.autor_usuario_id) : undefined} />
@@ -368,11 +380,8 @@ function Conversacion({ detalle, modo, yo, porId, sucursal, onVolver, onInfo, on
               : 'El chat está cerrado. Para escribirle al cliente, pedile a un administrador o supervisor que lo reabra. Las notas internas sí se pueden agregar.'}
           </p>
         ) : soloPlantilla ? (
-          <p className="composer-aviso">
-            {lead.canal === 'whatsapp'
-              ? 'Pasaron más de 24 horas desde el último mensaje del cliente: WhatsApp solo deja escribirle con la plantilla de seguimiento.'
-              : 'Este cliente no escribió por WhatsApp: solo se le puede mandar la plantilla de seguimiento.'}
-          </p>
+          <textarea className="composer-texto" rows={2} disabled aria-label="Mensaje"
+            placeholder='Para escribirle, mandale una plantilla (botón "Plantillas").' />
         ) : (
           <>
             {archivo && (
@@ -387,6 +396,10 @@ function Conversacion({ detalle, modo, yo, porId, sucursal, onVolver, onInfo, on
           </>
         )}
         <div className="composer-barra">
+          {verPlantilla && !modoNota && !cerrado && (
+            <VistaPlantilla pendiente={plantilla.pendiente} onCancelar={() => setVerPlantilla(false)}
+              onEnviar={() => plantilla.ejecutar(() => usarPlantilla(lead.id), (r) => r.ok && setVerPlantilla(false))} />
+          )}
           {!(sinEscribir && !modoNota) && <SelectorEmoji onElegir={ponerEmoji} />}
           {!modoNota && !sinEscribir && (
             <>
@@ -396,19 +409,42 @@ function Conversacion({ detalle, modo, yo, porId, sucursal, onVolver, onInfo, on
                 onChange={(e) => { setArchivo(e.target.files?.[0] ?? null); e.target.value = ''; }} />
             </>
           )}
+          {!modoNota && !cerrado && (
+            <button type="button" className={`composer-plantillas${verPlantilla ? ' active' : ''}`} aria-expanded={verPlantilla}
+              onClick={() => setVerPlantilla(!verPlantilla)}>{Iconos.plantilla}Plantillas</button>
+          )}
           <span className="composer-espacio" />
           {modoNota ? (
             <button className="send-btn send-btn-nota" disabled={nota.pendiente || !textoNota.trim()}>{nota.pendiente ? 'Guardando…' : 'Guardar nota'}</button>
           ) : cerrado ? null : soloPlantilla ? (
-            <button type="button" className="send-btn" disabled={plantilla.pendiente} onClick={() => plantilla.ejecutar(() => usarPlantilla(lead.id))}>
-              {plantilla.pendiente ? 'Enviando…' : 'Enviar plantilla'}
-            </button>
+            <button type="button" className="send-btn send-btn-bloqueado" disabled>Enviar</button>
           ) : (
             <button className="send-btn" disabled={pendiente || (!archivo && !texto.trim())}>{pendiente ? 'Enviando…' : 'Enviar'}</button>
           )}
         </div>
         <Toast resultado={modoNota ? (nota.resultado?.ok ? null : nota.resultado) : (plantilla.resultado?.ok ? null : plantilla.resultado)} />
       </form>
+    </div>
+  );
+}
+
+/** Vista previa de la plantilla de seguimiento (el texto que le llega al cliente) antes de mandarla. */
+function VistaPlantilla({ pendiente, onCancelar, onEnviar }: { pendiente: boolean; onCancelar: () => void; onEnviar: () => void }) {
+  const cancelar = useRef(onCancelar);
+  useEffect(() => { cancelar.current = onCancelar; });
+  useEffect(() => {
+    const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') cancelar.current(); };
+    document.addEventListener('keydown', escape);
+    return () => document.removeEventListener('keydown', escape);
+  }, []);
+  return (
+    <div className="plantilla-panel" role="dialog" aria-label="Plantilla de seguimiento">
+      <p className="plantilla-titulo">Plantilla de seguimiento</p>
+      <p className="plantilla-cuerpo">{PLANTILLA_SEGUIMIENTO}</p>
+      <div className="plantilla-acciones">
+        <button type="button" className="btn-link" onClick={onCancelar}>Cancelar</button>
+        <button type="button" className="send-btn" disabled={pendiente} onClick={onEnviar}>{pendiente ? 'Enviando…' : 'Enviar plantilla'}</button>
+      </div>
     </div>
   );
 }
