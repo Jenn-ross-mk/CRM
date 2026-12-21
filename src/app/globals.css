@@ -1027,3 +1027,10 @@ button,input,select,textarea{font-family:inherit;}
 .plantilla-cuerpo{margin:8px 0 10px;font-size:12.5px;line-height:1.45;color:#374151;background:#F7F8FA;border-radius:8px;padding:9px 11px;}
 .plantilla-acciones{display:flex;justify-content:flex-end;align-items:center;gap:12px;}
 @media (max-width: 900px){ .conv-plantilla-aviso{margin:8px 12px 0;flex-wrap:wrap;} }
+
+/* Pestaña "Desatendidos": el número en rojo cuando hay alguno, y cuánto hace que el cliente espera. */
+.inbox-tab-alerta:not(.active){color:#E00000;}
+.inbox-tab-alerta:not(.active) .detail-tab-badge{background:#E00000;color:#FFFFFF;}
+.chat-desatendido{font-size:9.5px;font-weight:700;color:#FFFFFF;background:#E00000;border-radius:4px;padding:1px 6px;}
+.inbox-tabs,.inbox-tabs-gestion{flex-wrap:wrap;row-gap:6px;}
+.inbox-tabs-gestion .inbox-tab{flex:0 1 auto;}

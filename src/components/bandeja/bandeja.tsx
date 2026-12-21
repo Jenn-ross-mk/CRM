@@ -15,7 +15,7 @@ import { Avatar, Toast, useAccion } from '../ui';
 import { FormNuevoLead } from './form-nuevo-lead';
 import { PanelDetalle } from './panel-detalle';
 import { useBandejaEnVivo } from './en-vivo';
-import { esSinAsignar, etiquetaDesdeUrl, pasaEtiqueta, pasaFiltro, type FiltroBandeja } from './filtros-bandeja';
+import { esDesatendido, esSinAsignar, etiquetaDesdeUrl, minutosSinRespuesta, pasaEtiqueta, pasaFiltro, type FiltroBandeja } from './filtros-bandeja';
 
 export interface PropsBandeja {
   modo: 'vendedor' | 'gestion';
@@ -42,6 +42,17 @@ const snippet = (l: LeadEnLista, yoId: number, porId: Map<number, Miembro>) => {
 };
 
 const TANDA_LISTA = 200;
+
+/** Hora actual que se actualiza cada 30 segundos: así un chat entra solo a "Desatendidos" al cumplirse el tiempo. */
+function useAhora() {
+  const [ahora, setAhora] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setAhora(Date.now()), 30000);
+    return () => clearInterval(t);
+  }, []);
+  return ahora;
+}
+const tiempoEspera = (min: number) => (min < 60 ? `${min} min` : min < 1440 ? `${Math.floor(min / 60)} h ${min % 60 ? `${min % 60} min` : ''}`.trim() : `${Math.floor(min / 1440)} d`);
 
 const suscribirStorage = (aviso: () => void) => {
   window.addEventListener('storage', aviso);
@@ -71,7 +82,9 @@ export function Bandeja(props: PropsBandeja) {
   const etiquetaFiltro = etiquetaId ? etiquetaPorId.get(etiquetaId) ?? null : null;
   const leads = props.leads.filter((l) => pasaEtiqueta(l, etiquetaId));
   const noLeidos = leads.filter((l) => !l.leido).length;
-  const lista = leads.filter((l) => pasaFiltro(l, filtro, yo.id));
+  const ahora = useAhora();
+  const desatendidos = leads.filter((l) => esDesatendido(l, ahora)).length;
+  const lista = leads.filter((l) => pasaFiltro(l, filtro, yo.id, ahora));
   // La conversación abierta sigue visible en la lista (por ejemplo, en "No leídos" después de leerla).
   if (seleccionado && !lista.some((l) => l.id === seleccionado.lead.id)) {
     const actual = props.leads.find((l) => l.id === seleccionado.lead.id);
@@ -88,10 +101,12 @@ export function Bandeja(props: PropsBandeja) {
         { valor: 'mias', titulo: 'Mías', cantidad: leads.filter((l) => l.vendedor_id === yo.id).length },
         { valor: 'sin', titulo: 'Sin asignar', cantidad: leads.filter(esSinAsignar).length },
         { valor: 'asignadas', titulo: 'Asignadas', cantidad: leads.filter((l) => l.vendedor_id).length },
+        { valor: 'des', titulo: 'Desatendidos', cantidad: desatendidos },
       ]
     : [
         { valor: 'no', titulo: 'No leídos', cantidad: noLeidos },
         { valor: 'si', titulo: 'Leídos', cantidad: leads.length - noLeidos },
+        { valor: 'des', titulo: 'Desatendidos', cantidad: desatendidos },
       ];
   // La primera pestaña es la que se abre sin parámetro en la URL.
   const pestanaInicial = pestanas[0].valor;
@@ -142,7 +157,7 @@ export function Bandeja(props: PropsBandeja) {
         ) : (
           <div className={`inbox-tabs${modo === 'gestion' ? ' inbox-tabs-gestion' : ''}`}>
             {pestanas.map((p) => (
-              <div key={p.valor} className={`inbox-tab${filtro === p.valor ? ' active' : ''}`} onClick={() => navegar({ f: p.valor === pestanaInicial ? null : p.valor, lead: null })}>
+              <div key={p.valor} className={`inbox-tab${filtro === p.valor ? ' active' : ''}${p.valor === 'des' && p.cantidad ? ' inbox-tab-alerta' : ''}`} onClick={() => navegar({ f: p.valor === pestanaInicial ? null : p.valor, lead: null })}>
                 {modo === 'gestion' ? <>{p.titulo} <span className="detail-tab-badge">{p.cantidad}</span></> : <>{p.titulo} <span>· {p.cantidad}</span></>}
               </div>
             ))}
@@ -189,6 +204,9 @@ export function Bandeja(props: PropsBandeja) {
                   {l.etiqueta_ids.map((id) => etiquetaPorId.get(id)).filter((e) => !!e).map((e) => (
                     <span key={e.id} className="chat-etiqueta" style={{ background: colorEtiqueta(e) }}>{e.nombre}</span>
                   ))}
+                  {filtro === 'des' && (
+                    <span className="chat-desatendido">Sin respuesta · {tiempoEspera(minutosSinRespuesta(l, ahora) ?? 0)}</span>
+                  )}
                   {!l.leido && l.id !== lead?.id && (
                     <span className="unread-dot" title={modo === 'gestion' && l.vendedor_id && l.vendedor_id !== yo.id ? 'Su vendedor todavía no lo leyó' : 'Sin leer'} />
                   )}
@@ -204,7 +222,7 @@ export function Bandeja(props: PropsBandeja) {
                     Ver todas las conversaciones
                   </button>
                 </>
-              ) : modo === 'vendedor' ? 'No tenés conversaciones acá.' : 'No hay conversaciones en esta categoría.'}
+              ) : filtro === 'des' ? 'No hay conversaciones desatendidas. ¡Bien!' : modo === 'vendedor' ? 'No tenés conversaciones acá.' : 'No hay conversaciones en esta categoría.'}
             </div>
           )}
           {lista.length > visibles.length && (
