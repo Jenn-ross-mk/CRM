@@ -101,7 +101,6 @@ export function Bandeja(props: PropsBandeja) {
         { valor: 'mias', titulo: 'Mías', cantidad: leads.filter((l) => l.vendedor_id === yo.id).length },
         { valor: 'sin', titulo: 'Sin asignar', cantidad: leads.filter(esSinAsignar).length },
         { valor: 'asignadas', titulo: 'Asignadas', cantidad: leads.filter((l) => l.vendedor_id).length },
-        { valor: 'des', titulo: 'Desatendidos', cantidad: desatendidos },
       ]
     : [
         { valor: 'no', titulo: 'No leídos', cantidad: noLeidos },
@@ -176,6 +175,15 @@ export function Bandeja(props: PropsBandeja) {
             {etiquetas.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
           </select>
         </div>
+        {modo === 'gestion' && filtro !== 'todas' && (
+          // Gestión: las desatendidas van en una franja aparte, debajo de los filtros (las pestañas quedan como estaban).
+          <button type="button" className={`inbox-desatendidas${filtro === 'des' ? ' active' : ''}`} aria-pressed={filtro === 'des'}
+            onClick={() => navegar({ f: filtro === 'des' ? null : 'des', lead: null })}>
+            <span className={`inbox-desatendidas-punto${desatendidos ? ' alerta' : ''}`} />
+            Desatendidas <span className="detail-tab-badge">{desatendidos}</span>
+            {filtro === 'des' && <span className="inbox-desatendidas-volver">Volver ✕</span>}
+          </button>
+        )}
         {etiquetaFiltro && (
           // Con una etiqueta elegida se ven solo esas conversaciones: se avisa siempre y se puede quitar con un clic.
           <div className="inbox-filtro-activo" role="status">
