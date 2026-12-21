@@ -1,0 +1,339 @@
+{
+  "name": "V1 · Enviar mensajes del CRM",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "bb156182-caa5-4f1f-837d-62628c743b99",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "62851a52-0244-4852-b43f-ab4e6c34e936",
+      "name": "Mensaje nuevo del CRM",
+      "webhookId": "bb156182-caa5-4f1f-837d-62628c743b99"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        220
+      ],
+      "id": "f6b2c652-448b-4fff-bc3b-bd3e00107d45",
+      "name": "Revisar pendientes cada 5 minutos"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from crm_tomar_envios(nullif($1, '')::bigint);",
+        "options": {
+          "queryReplacement": "={{ [ /^\\d+$/.test(String($json.body?.mensaje_id ?? '')) ? String($json.body.mensaje_id) : '' ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        240,
+        100
+      ],
+      "id": "8b25e229-30a3-45d3-8090-c086c30a26bb",
+      "name": "Tomar mensajes pendientes",
+      "credentials": {
+        "postgres": {
+          "name": "V1 · CRM prueba"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Ordena los mensajes que escribió un vendedor en el CRM para mandarlos de a uno.\nreturn $input.all()\n  .filter((i) => i.json.mensaje_id && i.json.para)\n  .map((i) => ({ json: {\n    mensaje_id: i.json.mensaje_id,\n    tipo: i.json.tipo,\n    contenido: i.json.contenido,\n    media_url: i.json.media_url,\n    para: i.json.para,\n    plantilla: i.json.plantilla ?? null,\n    plantilla_variables: i.json.plantilla_variables ?? null,\n  } }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        100
+      ],
+      "id": "dc6a3793-9b66-4e79-aeb0-1ce418bcfaa2",
+      "name": "Armar envíos"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        720,
+        100
+      ],
+      "id": "1701075a-459b-4989-8157-29395e8c8c86",
+      "name": "Enviar de a uno"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.cuerpo) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1620,
+        100
+      ],
+      "id": "ff85638c-15db-41e0-a51c-de7ae5039031",
+      "name": "Enviar a WhatsApp",
+      "credentials": {
+        "whatsAppApi": {
+          "name": "V1 · WhatsApp bot V1"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select bot_marcar_envio($1::bigint, $2::text, nullif($3::text, '')) as marcado;",
+        "options": {
+          "queryReplacement": "={{ [ $('Enviar de a uno').item.json.mensaje_id, $json.messages?.[0]?.id ? 'enviado' : 'fallido', $json.messages?.[0]?.id ?? '' ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1840,
+        100
+      ],
+      "id": "a784e157-b859-4a95-9280-6152aeb15f5e",
+      "name": "Marcar envío",
+      "credentials": {
+        "postgres": {
+          "name": "V1 · CRM prueba"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6bab04d5-bd7b-4c24-8c94-d752fd60e753",
+              "leftValue": "={{ $json.media_url }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        960,
+        100
+      ],
+      "id": "9c7cc6fc-b1d1-4c02-8c53-e6b322b10e9a",
+      "name": "¿Tiene archivo?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://smoadkhizrrfkokxptex.supabase.co/storage/v1/object/sign/mensajes/{{ $json.media_url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"expiresIn\": 3600}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1180,
+        20
+      ],
+      "id": "e40cd076-537c-455f-b2a1-e1ae00726016",
+      "name": "Enlace del archivo",
+      "credentials": {
+        "supabaseApi": {
+          "name": "V1 · Supabase"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Arma el envío a WhatsApp. Sale desde el número real de Akar (+54 9 280 503-7602).\nconst NUMERO_ID = '1449359114936680';\n// Plantilla aprobada en Meta para escribir pasadas 24 horas del último mensaje del cliente.\n// Su texto tiene que ser idéntico a PLANTILLA_SEGUIMIENTO del CRM.\nconst PLANTILLA = { name: 'seguimiento_akar', language: { code: 'es_AR' } };\n// Plantilla \"Mensaje libre\": {{1}} nombre del cliente, {{2}} mensaje del vendedor (las variables las guarda el CRM).\nconst PLANTILLA_LIBRE = 'mensaje_libre';\n\nconst m = $('Enviar de a uno').item.json;\n// Los archivos están en la carpeta privada de Supabase: Meta los descarga con un enlace firmado que vence en 1 hora.\nconst enlace = $json.signedURL ? 'https://smoadkhizrrfkokxptex.supabase.co/storage/v1' + $json.signedURL : null;\nconst pie = m.contenido ? { caption: m.contenido } : {};\n\nlet contenido;\nif (m.tipo === 'plantilla' && m.plantilla === PLANTILLA_LIBRE) {\n  const variables = Array.isArray(m.plantilla_variables) ? m.plantilla_variables : [];\n  contenido = { type: 'template', template: {\n    name: PLANTILLA_LIBRE, language: { code: 'es_AR' },\n    components: [{ type: 'body', parameters: variables.map((v) => ({ type: 'text', text: String(v) })) }],\n  } };\n} else if (m.tipo === 'plantilla') {\n  contenido = { type: 'template', template: PLANTILLA };\n} else if (m.tipo === 'imagen') {\n  contenido = { type: 'image', image: { link: enlace, ...pie } };\n} else if (m.tipo === 'documento') {\n  // El archivo se guarda como \"<fecha>-<nombre>\": al cliente le llega con su nombre original.\n  const nombre = String(m.media_url || '').split('/').pop().replace(/^\\d+-/, '') || 'archivo';\n  contenido = { type: 'document', document: { link: enlace, filename: nombre, ...pie } };\n} else {\n  contenido = { type: 'text', text: { body: m.contenido, preview_url: true } };\n}\n\nreturn { json: {\n  url: `https://graph.facebook.com/v25.0/${NUMERO_ID}/messages`,\n  cuerpo: { messaging_product: 'whatsapp', recipient_type: 'individual', to: m.para, ...contenido },\n} };\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1400,
+        100
+      ],
+      "id": "f65ed4ea-7c06-4887-b444-43e64ba9312c",
+      "name": "Armar mensaje"
+    }
+  ],
+  "connections": {
+    "Mensaje nuevo del CRM": {
+      "main": [
+        [
+          {
+            "node": "Tomar mensajes pendientes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revisar pendientes cada 5 minutos": {
+      "main": [
+        [
+          {
+            "node": "Tomar mensajes pendientes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tomar mensajes pendientes": {
+      "main": [
+        [
+          {
+            "node": "Armar envíos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar envíos": {
+      "main": [
+        [
+          {
+            "node": "Enviar de a uno",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar de a uno": {
+      "main": [
+        [],
+        [
+          {
+            "node": "¿Tiene archivo?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar a WhatsApp": {
+      "main": [
+        [
+          {
+            "node": "Marcar envío",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar envío": {
+      "main": [
+        [
+          {
+            "node": "Enviar de a uno",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Tiene archivo?": {
+      "main": [
+        [
+          {
+            "node": "Enlace del archivo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Armar mensaje",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enlace del archivo": {
+      "main": [
+        [
+          {
+            "node": "Armar mensaje",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar mensaje": {
+      "main": [
+        [
+          {
+            "node": "Enviar a WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Argentina/Buenos_Aires",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  }
+}

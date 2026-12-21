@@ -1,0 +1,105 @@
+{
+  "name": "V1 · 08. Derivar_a_humano",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "lead_id",
+              "type": "number"
+            },
+            {
+              "name": "sector"
+            },
+            {
+              "name": "motivo"
+            },
+            {
+              "name": "resumen"
+            },
+            {
+              "name": "nombre"
+            },
+            {
+              "name": "localidad"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "99ef2839-e4a7-4129-a3c3-3f3d711717f0",
+      "name": "Gatillo"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select bot_derivar($1::bigint, $2::text, $3::text, $4::text, $5::text, $6::text) as resultado;",
+        "options": {
+          "queryReplacement": "={{ [ $json.lead_id, $json.sector, $json.motivo, $json.resumen, $json.nombre, $json.localidad ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        224,
+        0
+      ],
+      "id": "81d8ccad-d0de-4d28-a976-014802de4182",
+      "name": "derivar_en_crm",
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "postgres": {
+          "name": "V1 · CRM prueba"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Resultado que devolvió el CRM (bot_derivar)\nconst entrada = $input.first().json;\nlet res = entrada.resultado;\nif (typeof res === 'string') {\n  try { res = JSON.parse(res); } catch (e) { res = null; }\n}\n\n// Si el nodo anterior falló, no hay derivación\nconst tipo = (entrada.error || !res || !res.resultado) ? 'error' : res.resultado;\n\n// Día y hora actuales en Argentina, para comparar con el horario de atención que se informa a los clientes\nconst ahora = DateTime.now().setZone('America/Argentina/Buenos_Aires').setLocale('es');\nconst momento = `${ahora.toFormat('cccc')} ${ahora.toFormat('dd/MM')}, ${ahora.toFormat('HH:mm')} hs`;\n\n// Lo que se le dice al cliente depende SOLO del horario de atención general (info_general, clave HORARIO),\n// nunca de si hay un vendedor disponible: eso lo resuelve el equipo en el CRM.\nconst cierre =\n  `Consultá info_general (clave HORARIO) y fijate si ahora (${momento}) es horario de atención en la sucursal del cliente. ` +\n  'Si es horario de atención, avisale que un asesor lo va a contactar a la brevedad. ' +\n  'Si no lo es, avisale que un asesor lo va a contactar en el horario de atención y decile cuál es. ' +\n  'Nunca menciones esperas, colas, disponibilidad de vendedores ni asignaciones, ni digas el nombre del vendedor.';\n\nlet instruccion;\nif (tipo === 'asignado' || tipo === 'prueba' || tipo === 'en_cola' || (tipo === 'sin_asignar' && res.causa !== 'problema')) {\n  instruccion = 'Derivación hecha. ' + cierre;\n} else if (tipo === 'sin_asignar') {\n  instruccion = 'Derivación hecha. Pedile disculpas por las molestias. ' + cierre.replace(/un asesor/g, 'un responsable');\n} else if (tipo === 'no_contactar') {\n  instruccion = 'Quedó registrado que el cliente no quiere ser contactado. Despedite con amabilidad, sin ofrecerle nada más.';\n} else {\n  instruccion = 'La derivación NO se pudo hacer. No le digas al cliente que un asesor lo va a contactar. Decile que en este momento no pudiste pasar sus datos y que puede volver a escribir más tarde.';\n}\n\nreturn [{ json: { derivacion_ok: tipo !== 'error', resultado: tipo, instruccion } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "98f89c65-eeca-4086-8aba-f7b02bcc700f",
+      "name": "armar_respuesta"
+    }
+  ],
+  "connections": {
+    "Gatillo": {
+      "main": [
+        [
+          {
+            "node": "derivar_en_crm",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "derivar_en_crm": {
+      "main": [
+        [
+          {
+            "node": "armar_respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  }
+}

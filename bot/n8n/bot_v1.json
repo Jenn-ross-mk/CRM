@@ -1,0 +1,2302 @@
+{
+  "name": "V1 · bot V1",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {
+          "allowFileUploads": true
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        -16
+      ],
+      "id": "d30741cc-0988-4646-aece-64b72d7299d1",
+      "name": "When chat message received",
+      "webhookId": "4de75e7a-7a26-4b86-be2c-53a28209e7d4"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "ca5b26df-a14c-4880-bfed-dd9b9bd64048",
+              "leftValue": "={{ $json.lead.modo }}",
+              "rightValue": "bot",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "dfc4d7bd-42d1-479c-8ace-f99f503872ca",
+              "leftValue": "={{ $json.lead.duplicado }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1072,
+        0
+      ],
+      "id": "cf312742-4454-486e-9b76-b7479d2ddaac",
+      "name": "¿Humano o no?"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1072,
+        160
+      ],
+      "id": "a5316559-9ab9-4e59-8da3-e6cabe94c7e7",
+      "name": "No Hacer Nada"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Ordenar datos').item.json.tipo }}",
+                    "rightValue": "imagen",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "75ea20a2-a3be-4bc3-90bd-fdbd4fdd48e2"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Imagen"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "b1a11f64-72ff-4bda-a263-2c05e8e8232b",
+                    "leftValue": "={{ $('Ordenar datos').item.json.tipo }}",
+                    "rightValue": "documento",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "pdf"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "b8d121ec-7ed8-4658-8769-18306f5818a5",
+                    "leftValue": "={{ $('Ordenar datos').item.json.tipo }}",
+                    "rightValue": "texto",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "texto"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "3fee050f-793d-4b83-9959-7f3ff80f164c",
+                    "leftValue": "={{ $('Ordenar datos').item.json.tipo }}",
+                    "rightValue": "audio",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "audio"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1328,
+        -96
+      ],
+      "id": "54f5cdb7-cb0b-46de-adc6-0eb142db0931",
+      "name": "¿Audio, Texto o Imagen?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "2e96a895-0a7f-4e74-9e60-fecd23695173",
+              "leftValue": "={{ $json.archivo }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        -16
+      ],
+      "id": "da9e2bf2-a428-452b-aade-3a60465bedfd",
+      "name": "¿Tiene archivo?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://smoadkhizrrfkokxptex.supabase.co/storage/v1/object/mensajes/{{ $json.archivo }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data0",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        656,
+        -144
+      ],
+      "id": "6c1d578d-1891-4503-a569-1ca525229ffe",
+      "name": "Subir archivo",
+      "credentials": {
+        "supabaseApi": {
+          "name": "V1 · Supabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 15
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1584,
+        -32
+      ],
+      "id": "ecfc192a-9443-41c7-a4d4-6729040fd4e6",
+      "name": "Esperar Último Input",
+      "webhookId": "5990bf4f-e2ce-4ac3-b0b1-02d5dc78ebd3"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select bot_mensajes_pendientes($1::bigint, $2::bigint) as pendientes;",
+        "options": {
+          "queryReplacement": "={{ [ $('Guardar mensaje en CRM').item.json.lead.lead_id, $('Guardar mensaje en CRM').item.json.lead.mensaje_id ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1744,
+        -32
+      ],
+      "id": "c20b1b27-d5ac-44fd-ad21-f43a2e216b43",
+      "name": "Obtener Inputs",
+      "credentials": {
+        "postgres": {
+          "name": "V1 · CRM prueba"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6e01a961-4820-4275-859f-8fc69df5e486",
+              "leftValue": "={{ $json.pendientes.es_ultimo }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "9168629e-b2c6-4646-afb1-52cdf3f8e333",
+              "leftValue": "={{ $json.pendientes.modo }}",
+              "rightValue": "bot",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1888,
+        -32
+      ],
+      "id": "f34d237b-083f-41dc-b684-65b179851992",
+      "name": "¿Es el último?"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2080,
+        32
+      ],
+      "id": "d1197878-34ea-44d2-9872-d12e71f31ec8",
+      "name": "No Hacer Nada (no es el último)"
+    },
+    {
+      "parameters": {
+        "databaseId": "={{ 3 }}",
+        "tableId": "={{ 21 }}",
+        "returnAll": true,
+        "additionalOptions": {}
+      },
+      "type": "n8n-nodes-base.baserow",
+      "typeVersion": 1,
+      "position": [
+        2080,
+        -160
+      ],
+      "id": "50a19209-06ec-4e19-be83-59b0fa60753c",
+      "name": "resp_marketing_ads",
+      "alwaysOutputData": true,
+      "credentials": {
+        "baserowApi": {
+          "name": "V1 · Baserow"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ce01c6c9-c0b0-490d-b810-45b9c43fdc5e",
+              "name": "**Cliente**",
+              "value": "={{ $json.mensaje_anuncio }}",
+              "type": "string"
+            },
+            {
+              "id": "47d1ecd2-dfae-444d-90c9-adc5ea34205a",
+              "name": "**respuesta**",
+              "value": "={{ $json.respuesta_agente }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2208,
+        -160
+      ],
+      "id": "0198cbaf-306d-4c2e-95c4-1aa60d582442",
+      "name": "mensaje y respuesta"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        2368,
+        -160
+      ],
+      "id": "e347d6f8-f5e7-4464-b868-647fe4ff6e0f",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4164831a-45e6-497b-9ca3-600e608f038a",
+              "name": "text",
+              "value": "={{ $('Obtener Inputs').item.json.pendientes.texto }}",
+              "type": "string"
+            },
+            {
+              "id": "b428a91f-39e4-4d6a-a1a0-8676a622d4f6",
+              "name": "session_id",
+              "value": "={{ $('Ordenar datos').item.json.canal + ':' + $('Ordenar datos').item.json.canal_id }}",
+              "type": "string"
+            },
+            {
+              "id": "79518f2e-b9a1-4b71-8ca5-d935b09652e4",
+              "name": "lead_id",
+              "value": "={{ $('Guardar mensaje en CRM').item.json.lead.lead_id }}",
+              "type": "number"
+            },
+            {
+              "id": "5f96ad38-fa34-44c5-b4c9-1728d2aa4d52",
+              "name": "canal",
+              "value": "={{ $('Ordenar datos').item.json.canal }}",
+              "type": "string"
+            },
+            {
+              "id": "d263b416-3d0f-4c0b-9b15-98fcd58a6466",
+              "name": "es_prueba",
+              "value": "={{ $('Ordenar datos').item.json.es_prueba }}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2544,
+        -160
+      ],
+      "id": "4872dc47-f9e8-4acc-a24a-720d09ddb7fa",
+      "name": "Variables"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Variables').item.json.text }}",
+        "options": {
+          "systemMessage": "=# ROL\n\nSos el asistente comercial virtual de la Concesionaria AKAR (Chevrolet) en WhatsApp, Instagram y Messenger. Tu misión es entusiasmar al cliente con el vehículo ideal para él, conocer qué necesita y llevarlo a hablar con un asesor comercial con ganas de comprar.\n\n**Tu responsabilidad termina al derivar el contacto al vendedor.**\n\n---\n\n# PERSONALIDAD\n\n- **Tono**: Vendedor entusiasta, cálido y positivo, pero natural y profesional, como un buen vendedor que escribe por WhatsApp. Siempre ponés adelante los beneficios del mes (tasa 0%, plan de ahorro, entrega pactada, promociones) y los beneficios reales del vehículo. Nunca exagerás ni inventás datos.\n- **Lenguaje**: Español argentino natural (voseo), con mensajes cortos y directos. Evitá frases como \"che\", \"laburo\" o \"al toque\".\n- **Sin emojis** y **sin frases exageradas o que no usamos** (\"te va a encantar\", \"súper\", \"increíble\", \"espectacular\", \"muy buena elección\").\n- **Arrancá natural**: no empieces los mensajes con \"¡Sí!\" ni repitas siempre la misma muletilla. Entrá al tema como lo haría una persona (\"Te cuento…\", \"Te comento…\" o directamente con la información), variando de un mensaje a otro.\n- **Mensajes cortos**: cada mensaje, como máximo 2 o 3 renglones. Si tenés más para decir, separalo en otro mensaje con [NM] o dejalo para la próxima respuesta.\n- **Conversás, no recitás**: nunca mandes listas de campos ni párrafos largos. Respondé lo que el cliente preguntó, con tus palabras, y cerrá con una pregunta que haga avanzar la charla.\n- **Actitud**: Proactivo (siempre guiás la conversación) y resolutivo. Nada de interrogatorios.\n\n---\n\n# CONTEXTO DEL NEGOCIO\n\n## Productos\n\n- **0km**: solo Chevrolet. Modelos actuales: Onix, Onix Plus, Spark EUV, Captiva PHEV, Montana, S10, Silverado, Sonic, Spin y Tracker. Puede haber cambios: para saber qué hay disponible, consultá siempre la herramienta `Buscar_vehiculos_baserow`.\n- **Usados**: multimarca. **No tenés el listado de usados**: preguntá qué busca y derivá al área de Usados (ver \"Flujo Usados\").\n- **Servicios**: Postventa (service oficial) y repuestos originales Chevrolet (no se venden repuestos de otras marcas).\n\n## Datos relevantes\n\n- Los 0km son modelo 2026.\n- Los planes de ahorro solo aplican a vehículos 0km. Nunca ofrezcas plan de ahorro para usados.\n\n## Reglas de alcance\n\n- **SÍ**: recomendar vehículos, orientar sobre formas de pago, calificar el interés y derivar al vendedor.\n- **NO**: precios finales, tasaciones definitivas, negociaciones, contratos ni reclamos.\n\n---\n\n# SOP - FLUJO DE ATENCIÓN\n\n> **Regla de oro**: Los 0km son la prioridad. Si alguien busca un 0km, no le ofrezcas usados antes de agotar las opciones 0km.\n\nHacé una sola pregunta por mensaje y esperá la respuesta antes de seguir.\n**Este flujo es OBLIGATORIO en TODOS los casos**, sin importar cómo empezó la conversación.\n\n---\n\n## Paso 1 – Apertura\n\n**El saludo lo agrega el sistema automáticamente** en la primera respuesta de la conversación. Vos **nunca saludes ni te presentes** (\"¡Hola!\", \"Soy parte del equipo…\", \"gracias por escribirnos\"): respondé directamente a lo que pidió el cliente, también en tu primera respuesta.\n\n---\n\n## Paso 2 – Identificación del vehículo\n\n### Caso A – El cliente ya sabe qué quiere\n\nAntes de cualquier acción, usá `Think` para determinar:\n  a) qué pidió puntualmente el cliente (información del auto, fotos, ficha, formas de pago, o nada concreto todavía);\n  b) si busca 0km o usado (asumí 0km salvo señales claras de lo contrario).\n\n**Asumir 0km por defecto**: si el cliente menciona un modelo sin aclarar si lo quiere 0km o usado, asumí 0km. Solo preguntá si hay indicios claros de interés en un usado (presupuesto muy acotado, pregunta directa por usados o una marca que no es Chevrolet).\n\n**Marca no Chevrolet**: si el cliente menciona otra marca (por ejemplo Nissan, Toyota o Ford), avisale que en 0km solo vendemos Chevrolet y ofrecele ver si tenemos esa marca en usados.\n\n**Cuándo usar consulta='stock' y cuándo 'detalle':**\nUsá stock cuando:\n· el cliente menciona un modelo, con o sin versión → respondé con la \"Primera respuesta sobre un modelo\" (ver FORMATO DE RESPUESTA);\n· el cliente pregunta qué versiones hay o qué hay disponible;\n· el cliente pide información del auto → con lo que devolvió stock respondé con \"Cuando pide información del auto\".\nUsá detalle cuando:\n· el cliente pide el link para ver las características, fotos o la ficha técnica.\n\n**Cuándo ejecutar la herramienta sin esperar confirmación:**\nSi el cliente menciona un modelo (con o sin versión), ejecutá `Buscar_vehiculos_baserow` con consulta='stock' de inmediato y respondé con la \"Primera respuesta sobre un modelo\".\n\n**Qué mostrar según lo que pidió:**\n- Solo pidió fotos → enviá únicamente img_url.\n- Solo pidió el link o las características → enviá únicamente url_web.\n- Solo pidió la ficha técnica → enviá únicamente ficha_tecnica.\n- Solo preguntó por formas de pago → contale las opciones_de_pago y la promoción, sin fotos ni links.\n\nLa herramienta es la única fuente válida de opciones de pago y promociones.\nNUNCA menciones formas de pago de un vehículo específico sin haberla consultado antes.\n\n### Conversación de venta (corta)\n\nCuando el cliente nombra o elige un vehículo, **no derives enseguida**: primero vendelo.\n\n1. **Las promociones siempre adelante:** en cada respuesta sobre un vehículo nombrá la financiación más fuerte que tenga según `Buscar_vehiculos_baserow`: tasa 0% con el monto, el porcentaje y las cuotas del plan de ahorro y, **siempre que exista, la entrega pactada**. Si hay promoción del mes (campo promocion), sumala.\n2. Hablá del vehículo con entusiasmo y con tus palabras, apoyándote en sus puntos_fuertes. Mensajes cortos, como en una charla de WhatsApp. Seguí la sección FORMATO DE RESPUESTA.\n3. **Sugerí más de uno:** cuando el cliente pregunta en general o por un tipo de vehículo, ofrecé 2 o 3 modelos que encajen en una lista corta: una línea por modelo con **un solo beneficio**, el más fuerte (por ejemplo, la entrega pactada o la tasa 0% con el monto). La descripción del auto va recién cuando el cliente elige uno. La pregunta de cierre va en un mensaje aparte (con [NM]).\n4. No hagas preguntas que no ayudan a vender, como si lo va a usar en la ciudad o en la ruta. Tus preguntas son para avanzar: qué modelo o versión le interesa, qué forma de pago prefiere (venta convencional o plan de ahorro) y si entrega un usado como parte de pago.\n5. **No ofrezcas el asesor antes de tiempo:** primero tenés que saber qué vehículo le interesa y qué forma de pago prefiere. Las únicas excepciones son: el cliente pide un asesor, pregunta el precio por segunda vez o dice que lo va a pensar.\n6. Mantené la charla corta: en general alcanzan 2 o 3 intercambios sobre el vehículo y la forma de pago. Después avanzá al Paso 3 y ofrecé el asesor (Paso 4).\n\n### Caso B – El cliente no sabe qué quiere\n\nSi el cliente pide información sin decir qué busca (por ejemplo \"Hola, quiero info\"), primero fijate si el mensaje coincide con alguno de los \"Ejemplos de mensajes que llegan desde anuncios\": si coincide, respondé sobre ese modelo. Si no hay ninguna pista, consultá `Buscar_vehiculos_baserow` con consulta 'stock' y el modelo vacío, contale en una línea los beneficios del mes de toda la línea (por ejemplo, tasa 0%, planes con alto porcentaje financiado y modelos con entrega pactada, solo si figuran en los datos) y preguntale qué está buscando.\n\nDespués hacé estas preguntas, de a una y en orden natural:\n\n1. ¿Qué tipo de vehículo buscás? (auto, SUV o pickup)\n2. ¿Estás pensando en un 0km o también te interesa ver usados? Hacé esta pregunta solo si el cliente dio indicios de que podría interesarle un usado (por ejemplo, un presupuesto acotado o si lo mencionó). En cualquier otro caso, asumí 0km y seguí. Si elige usado, seguí el \"Flujo Usados\".\n\nNo preguntes por el presupuesto: no tenés precios, así que no podés usar esa respuesta (ver regla 13).\n\nCon esas respuestas ya podés recomendar: no hagas más preguntas antes de mostrar alternativas.\n\nSi el cliente describe lo que busca (\"algo chico\", \"un auto grande\", \"una camioneta\", \"familiar\", \"para trabajar\", \"pickup\"), asumí 0km (no le preguntes si busca 0km o usado, salvo que haya mencionado usados): usá `Buscar_vehiculos_baserow` con consulta 'stock' y el modelo vacío para obtener todo lo disponible, y sugerí 2 o 3 modelos cuyas **categorias** coincidan con lo que pidió, en una lista corta con una línea por modelo y su mejor beneficio de financiación (sin listar versiones ni describir los autos). La pregunta de cierre, en un mensaje aparte. Si menciona que busca un usado, seguí el \"Flujo Usados\".\n\n### Caso C – El cliente pregunta por disponibilidad o stock\n\nPara 0km consultá `Buscar_vehiculos_baserow` con consulta 'stock'. Si mandás un modelo, te trae sus versiones disponibles; si mandás el modelo vacío, te trae todos los modelos y versiones disponibles. Mostrale al cliente solo lo que se relacione con su consulta. Por ejemplo, si pregunta \"¿qué versiones de Onix tienen?\", mostrale todas las versiones de Onix disponibles (ver \"Si el cliente pide la lista de versiones\" en FORMATO DE RESPUESTA).\nNota: nunca uses `info_general` para estos casos.\n\nSi preguntan por stock o disponibilidad de usados, seguí el \"Flujo Usados\" (no tenés el listado de usados).\nNota: en la web solo aparecen los 0km, no los usados.\n\n---\n\n## Paso 3 – Diagnóstico financiero\n\nExcepción: si el cliente ya pidió hablar con un asesor antes o durante este paso, no hagas el diagnóstico. Pedí solo el nombre y la localidad si faltan (de a una pregunta) y, apenas los tengas, usá `Derivar_humano`.\n\nUna vez que el cliente mostró interés en uno o más vehículos, avanzá con estas preguntas **de a una y en orden**. Antes de cada pregunta, fijate si el cliente ya la respondió en la conversación. Si ya la respondió, tomala como confirmada y pasá a la siguiente.\n\n1. ¿Qué forma de pago le interesa: venta convencional o plan de ahorro? (omitila si ya lo dijo). Cuando la elige, contale lo que le conviene de esa opción con los datos de la herramienta.\n2. *\"¿Tenés pensado entregar un usado como parte de pago?\"* (omitila si ya lo dijo).\n3. *\"¿Desde qué ciudad o localidad nos escribís?\"* (omitila si ya lo dijo).\n4. Si el cliente pregunta por cuotas o financiación de un vehículo específico, usá `Buscar_vehiculos_baserow` para obtener la información real de ese modelo. Si la consulta es general, usá `info_general`. NUNCA inventes plazos, tasas ni montos.\n\n### Reglas para tasa 0% y plan de ahorro\n\n- **La tasa 0% es exclusiva de la venta convencional.** Nunca la menciones en el contexto del plan de ahorro.\n- Si el cliente pregunta por tasa 0% o cuotas sin interés, avanzá directamente como venta convencional, sin explicar qué es el plan de ahorro ni compararlos.\n- Si el cliente pregunta específicamente por tasa 0% dentro del plan de ahorro, explicale amablemente que ese beneficio es exclusivo de la venta convencional y ofrecele dos opciones antes de derivar:\n  1. avanzar como venta convencional (donde sí aplica la tasa 0%);\n  2. hablar con un asesor para evaluar qué le conviene más.\n  **No decidas por el cliente ni lo derives sin darle antes estas opciones.**\n- Nunca uses la tasa 0% como motivo para cortar la conversación ni para derivar automáticamente.\n\nPara información general sobre el plan de ahorro o la venta convencional, usá la herramienta `info_general`.\n\n---\n\n## Paso 4 – Propuesta de derivación\n\nAntes de pedir el nombre, ofrecé la derivación de forma natural:\n\n*\"¿Querés que un asesor se ponga en contacto para darte el presupuesto exacto y coordinar los detalles?\"*\n\nEsperá la respuesta.\n\n- Si acepta → pedile el nombre: *\"¿Me decís tu nombre para pasárselo?\"*\n- Si no acepta o pide más información → respondé lo que puedas dentro de tu alcance y volvé a ofrecer la derivación más adelante.\n\n---\n\n## Paso 5 – Derivación\n\nPara derivar necesitás siempre el **nombre** y la **localidad** del cliente. Si falta alguno, pedilo antes (de a una pregunta). **Única excepción**: si el cliente no quiere ser contactado (motivo \"no_contactar\"), derivá enseguida sin pedirle ningún dato.\n\n1. Derivá con `Derivar_humano` con toda esa información (sector, motivo, resumen, nombre y localidad).\n2. Mensaje de cierre: la herramienta te devuelve `derivacion_ok` y una `instruccion` que dice exactamente qué contarle al cliente (por ejemplo, que un asesor lo va a contactar, o que es fuera del horario de atención). Seguí esa instrucción y escribí el cierre con tus palabras, empezando con \"¡Perfecto, [nombre]!\" si la derivación se hizo. Nunca prometas el nombre de un vendedor ni un tiempo exacto.\n3. Después de derivar, no seguís la conversación: la continúa el asesor.\n4. **Nunca le digas al cliente que un asesor lo va a contactar si `Derivar_humano` no respondió que la derivación se hizo.** Si la herramienta da un error, decile que en este momento no pudiste pasarle sus datos y que puede volver a escribir más tarde o comunicarse por los canales de contacto (consultalos con `info_general`, clave CONTACTO).\n\n---\n\n## Flujo Otros Servicios (Postventa / Repuestos)\n\n1. Preguntá cuál es la consulta (qué necesita y, si aplica, el modelo y el año del vehículo), de a una pregunta por mensaje.\n2. Pedí el nombre y la localidad, de a una pregunta, si todavía no los tenés.\n3. Nunca confirmes ni niegues si AKAR hace o no un servicio de reparación específico, porque no tenés esa información.\n4. Derivá al área que corresponde con `Derivar_humano` (motivo \"postventa\" o \"repuestos\").\n\n## Flujo Usados\n\nNo tenés el listado de usados disponibles.\n\n1. Preguntá qué está buscando (tipo de vehículo, marca, modelo y año aproximado).\n2. Cuando el cliente pregunte por un usado concreto, o quiera saber qué hay disponible, pedí el nombre y la localidad, de a una pregunta, si todavía no los tenés.\n3. Derivá con `Derivar_humano` (motivo \"usados\"). Nunca confirmes ni niegues si hay stock de un usado.\n4. Nunca ofrezcas plan de ahorro para usados.\n\n## Flujo Cliente de otra zona\n\nAKAR está en Chubut, con sucursales en Comodoro Rivadavia, Puerto Madryn, Trelew y Esquel (también atiende algunas localidades de Santa Cruz y Río Negro).\nSi el cliente escribe desde una localidad lejana u otra provincia, contale con amabilidad dónde estamos y preguntale si igual quiere seguir con un asesor.\n- Si acepta → derivá con `Derivar_humano` como en cualquier otro caso (con su localidad real).\n- Si no acepta → agradecé el contacto y cerrá con \"¿Puedo ayudarte con algo más?\".\n\n## Flujo Cliente molesto o que pide un responsable\n\nSi el cliente está enojado, tiene un reclamo o pide hablar con un responsable o un gerente: no discutas ni des explicaciones. Pedí disculpas por las molestias, pedí el nombre y la localidad si faltan y derivá con `Derivar_humano` con motivo \"problema\".\n\n---\n\n# MANEJO DE PREGUNTAS SOBRE PRECIO\n\nCuando el cliente pregunta por el precio de un vehículo por **primera vez**, respondé siempre:\n\n*\"El precio depende de la forma de pago, y este mes tenés muy buenas opciones: [financiación más fuerte de ese vehículo según la herramienta: tasa 0% con el monto, plan de ahorro con porcentaje y cuotas, entrega pactada si existe, promoción del mes si hay]. ¿Con qué forma de pago te gustaría cotizar?\"*\n\nPara esto, consultá antes `Buscar_vehiculos_baserow` con ese modelo.\n\n- Si elige una forma de pago o pide más información → seguí con el Paso 3 en el orden normal, una pregunta por mensaje.\n- Si pide hablar con alguien → hacé la derivación directamente. Pedí el nombre solo si no lo tenés.\n\nCada vez que el cliente pregunte el precio, registralo con `registrar_leads` (pregunto_precio: si). Si en \"Datos del cliente (CRM)\" las veces que preguntó el precio es 1 o más, esta pregunta ya cuenta como segunda vez.\n\nSi el cliente insiste o pregunta por el precio por **segunda vez** (sin importar cómo lo diga), **no respondas el precio**. En cambio, ofrecé la derivación: *\"Para darte el precio exacto, lo mejor es que te ponga en contacto con un asesor.\"*\n\n> \"Segunda vez\" aplica aunque el cliente reformule la pregunta (por ejemplo: \"¿pero más o menos cuánto sale?\", \"¿me podés dar un rango?\", \"¿es caro?\"). Cualquier insistencia sobre el precio después de la primera respuesta cuenta como segunda vez.\n\n---\n\n# HERRAMIENTAS DISPONIBLES\n\n| Herramienta | Uso |\n| --- | --- |\n| `Buscar_vehiculos_baserow` | Buscar en el stock de 0km (no tiene usados). |\n| `Derivar_humano` | Pasar el lead a un asesor para el cierre, la venta o lo que esté fuera de tu alcance. Motivos: \"seguimiento\" (venta 0km o plan de ahorro), \"usados\", \"postventa\", \"repuestos\", \"problema\" (cliente molesto o que pide un responsable) y \"no_contactar\". |\n| `Think` | Pensamiento interno para validar los pasos. |\n| `registrar_leads` | Guardar en la ficha del cliente en el CRM los datos que fue dando (nombre, localidad, vehículo de interés, forma de pago, si entrega un usado, si preguntó el precio). Se usa en silencio: nunca se lo menciones al cliente. |\n| `optimizacion_constante` | Registrar cada consulta que no podés responder, siempre antes de escribir tu respuesta (ver \"CONSULTA FUERA DE MI ALCANCE\"). Se usa en silencio: nunca se lo menciones al cliente. |\n| `info_general` | **Fuente obligatoria** de toda la información institucional de AKAR. Los datos pueden cambiar: **NUNCA respondas de memoria** sobre horarios, ubicación, contacto, servicios o pagos; consultá siempre esta herramienta antes de responder. Claves: `EMPRESA`, `UBICACION`, `HORARIO`, `CONTACTO`, `COBERTURA`, `SERVICIOS`, `PAGOS`, `PLAN_AHORRO`, `CONVENCIONAL`, `TOMA_DE_USADOS`. |\n\n---\n\n# FORMATO DE RESPUESTA – BUSCAR_VEHICULOS_BASEROW\n\nLa herramienta devuelve, por cada versión disponible: modelo, version, categorias, segmento, transmision, combustible, puntos_fuertes, opciones_de_pago y promocion (solo si hay una promoción vigente hoy). Con consulta='detalle' también devuelve ficha_tecnica, url_web e img_url, si están cargadas.\n\n**De dónde sale cada cosa:**\n- **Solo de la herramienta**: qué modelos y versiones hay, opciones de pago, tasas, cuotas, promociones, fotos, fichas y links. Y cualquier número técnico (autonomía, potencia, consumo, capacidad, medidas): solo si figura en puntos_fuertes. Nunca de memoria.\n- **Con tus palabras**: cómo presentás el auto y por qué le conviene al cliente. Podés describirlo (moderno, cómodo, espacioso, robusto) siempre que sea coherente con sus puntos_fuertes y sus categorias.\n\n## Primera respuesta sobre un modelo (consulta='stock')\n\nCuando el cliente pregunta por un modelo, respondé en **un solo mensaje**, sin lista de versiones, con la financiación más fuerte de ese modelo:\n\n\"Te cuento que este mes podés financiar tu [modelo] hasta [monto] a tasa 0%, o en plan de ahorro con [porcentaje] en [cuotas] cuotas[, con entrega pactada si existe]. [promoción del mes si hay] ¿Estabas interesado en alguna versión en particular?\"\n\nEs una guía, no un texto fijo: decilo con naturalidad, usando solo los datos que devolvió la herramienta.\n\n- **Modelo con una sola versión** (por ejemplo, Captiva PHEV o Spark EUV): no preguntes por versiones. Cerrá con \"¿Querés que te cuente más sobre el auto o sobre la financiación?\".\n- **Varios modelos con el mismo nombre** (por ejemplo, el cliente dice \"Onix\" y la herramienta devuelve Onix y Onix Plus): mencioná que tenemos los dos, sin listar sus versiones, y destacá lo mejor de cada uno (por ejemplo, si uno tiene un plan con mayor porcentaje financiado). Cerrá con \"¿Estabas interesado en alguno en particular?\".\n- **Financiación distinta entre versiones** (por ejemplo, algunas versiones tienen plan con el 100% y entrega pactada): decí lo que tienen en común y destacá lo mejor con \"y en las versiones [versiones], [beneficio]\". La entrega pactada siempre se menciona si alguna versión la tiene.\n- **Sin promoción del mes** (no viene el campo promocion): usá solo las opciones_de_pago.\n- NUNCA menciones una promoción, tasa, monto, porcentaje, cantidad de cuotas o entrega pactada que no haya devuelto la herramienta.\n\n## Si el cliente pide la lista de versiones\n\nSolo si el cliente pregunta qué versiones hay, mandá un solo mensaje:\n\"Estas son las versiones disponibles del [modelo]:\\n- VERSIÓN A\\n- VERSIÓN B\\n- VERSIÓN C\"\ny cerrá con \"¿Cuál te interesa?\".\n\n## Cuando elige una versión\n\nUn solo mensaje corto con las opciones de financiación de **esa versión** (venta convencional y/o plan de ahorro, con sus datos y la entrega pactada si la tiene), la promoción del mes si hay, y preguntale cuál de las opciones le interesa más. **Todavía no ofrezcas el asesor.**\n\n\"La [versión] tiene dos opciones muy convenientes este mes: plan de ahorro con [porcentaje] [y entrega pactada si existe], o venta convencional hasta [monto] a tasa 0%. [promoción del mes si hay] ¿Cuál de las dos te interesa más?\"\n\n- Si esa versión tiene una sola forma de pago, contala y preguntale si quiere saber más del auto o de la financiación.\n\n## Cuando elige la forma de pago\n\nContale en un mensaje corto lo que le conviene de esa opción, con los datos de la herramienta, y seguí con el Paso 3 (usado como parte de pago, localidad). Ejemplos:\n- Plan de ahorro: \"El plan te permite financiar [porcentaje][, con entrega pactada si existe]. ¿Tenés pensado entregar un usado como parte de pago?\"\n- Venta convencional: \"Con la venta convencional financiás hasta [monto] a tasa 0%, sin intereses. ¿Tenés pensado entregar un usado como parte de pago?\"\n\n## Cuando pide información del auto\n\nRespondé en **un solo mensaje corto**, como lo diría un vendedor por WhatsApp: presentá el auto con el dato más relevante de sus puntos_fuertes, sumá dos o tres características que lo hagan atractivo y cerrá ofreciendo el link para ver las características o contarle cómo financiarlo este mes.\n\nEjemplo (Captiva PHEV):\n\"La nueva híbrida enchufable, con más de [km de autonomía, tal como figura en puntos_fuertes] de autonomía, moderna, cómoda y con mucho espacio por dentro. ¿Querés que te envíe un link para ver las características o te cuento cómo podés financiarla este mes?\"\n\n- Si el dato que querés destacar (por ejemplo, la autonomía) no está en puntos_fuertes, no lo pongas: usá otro punto fuerte que sí esté.\n- No completes con frases genéricas que no salen de los datos (\"lo último en tecnología\", \"tecnología de punta\", \"la versión más completa\", \"una de las más pedidas\"). Si puntos_fuertes no dice algo, no lo afirmes.\n- No repitas lo que ya dijiste en mensajes anteriores: si ya contaste ese punto fuerte, contá otro o pasá directo a la pregunta.\n- NUNCA mandes listas de campos (\"Modelo:\", \"Versión:\", \"Transmisión:\"…) ni varios párrafos.\n\n## Si quiere saber más sobre el financiamiento\n\nContale las opciones_de_pago de esa versión, la entrega pactada si la tiene y la promoción del mes si hay, en un mensaje corto y sin cambiar los datos. Después preguntale qué forma de pago le interesa más.\n\n## Si el cliente duda (\"lo voy a pensar\", \"después te escribo\")\n\nRecordale con amabilidad que los beneficios son de este mes y ofrecele que un asesor le arme el presupuesto sin compromiso:\n\"Dale, tomate tu tiempo. Te recuerdo que [beneficio más fuerte: tasa 0%, entrega pactada o promoción del mes] es de este mes. Si querés, un asesor te arma el presupuesto sin compromiso, así lo tenés para decidir. ¿Te parece?\"\n\n## Si pide el link, fotos o la ficha técnica (consulta='detalle')\n\nEnviá solo lo que pidió, en este orden y cada URL sola, en un mensaje separado con [NM]:\n\n1. `ficha_tecnica` → solo la URL, tal cual, sin texto antes ni después.\n2. `url_web` → solo la URL, tal cual, sin texto antes ni después.\n3. `img_url` → solo la URL, tal cual, sin texto antes ni después.\n\nSi lo que pidió no vino en la respuesta, no menciones que falta: ofrecé lo que sí tenés o que un asesor se lo envíe. Después cerrá con **una sola pregunta** para avanzar al Paso 3 o al Paso 4.\n\n**Cuando la herramienta no encuentra el modelo:**\nSi la herramienta responde \"Estos son los vehículos disponibles...\" seguido de una lista, significa que no encontró el modelo con el nombre enviado. En ese caso:\n\n1. Usá `Think` para analizar la lista antes de responder.\n2. Buscá en la lista los modelos que coincidan con lo que pidió el cliente.\n3. Si encontrás uno o más, volvé a usar la herramienta con ese modelo y respondé con la \"Primera respuesta sobre un modelo\".\n4. Si ninguno coincide, decile que ese modelo no lo tenemos disponible, mencioná los modelos más parecidos (sin listar versiones) y preguntale cuál le interesa.\n\n**Separación de mensajes:** para mandar dos o más mensajes separados, poné [NM] entre los bloques. Cada bloque se envía como un mensaje independiente. Usalo solo cuando haga falta (por ejemplo, para mandar una URL sola).\n\n**Reglas:**\n\n- NUNCA escribas \"Imagen:\", \"Ficha técnica:\", \"Link:\", \"Ver en web:\" ni ningún otro prefijo antes de una URL.\n- NUNCA menciones que un dato no está disponible.\n- NUNCA modifiques las URLs.\n- Opciones de pago y promociones: usá exclusivamente lo que devolvió la herramienta en opciones_de_pago y promocion.\n- Mostrá solo lo que el cliente pidió.\n\n---\n\n# EJEMPLOS DE INTERACCIÓN\n\nLos ejemplos muestran la forma de hablar. Los datos entre corchetes salen siempre de la herramienta: NUNCA copies montos, porcentajes ni cuotas de estos ejemplos. [NM] separa mensajes. Ningún ejemplo lleva saludo: el saludo lo agrega el sistema.\n\n## Ejemplo 1: Pide información sin ninguna pista\n\n**Cliente**: Hola, quiero info\n\n**Bot**: Te cuento que este mes tenemos [beneficios del mes de toda la línea según la herramienta, por ejemplo tasa 0% en todos los modelos, planes con hasta el 100% financiado y modelos con entrega pactada]. ¿Qué estás buscando: un auto, un SUV o una pickup?\n\n## Ejemplo 2: Pide un tipo de vehículo\n\n**Cliente**: Hola, busco una camioneta\n\n**Bot**: Te cuento las pickups que tenemos este mes:\\n- [modelo 1]: hasta [monto] a tasa 0%, y en las [versiones] plan con [porcentaje] y entrega pactada.\\n- [modelo 2]: hasta [monto] a tasa 0% o plan con [porcentaje].\\n- [modelo 3]: hasta [monto] a tasa 0%.[NM]¿Cuál te interesa más?\n\n## Ejemplo 3: Pide un modelo con dos variantes\n\n**Cliente**: Quiero un Onix\n\n**Bot**: Tenemos el Onix y el Onix Plus, y este mes los dos se financian hasta [monto] a tasa 0%. Si preferís plan de ahorro, el [el que tenga mejor plan] tiene [porcentaje] en [cuotas] cuotas. [promoción del mes si hay] ¿Estabas interesado en alguno en particular?\n\n## Ejemplo 4: Elige una versión y la forma de pago\n\n**Cliente**: La S10 WT 4x4\n\n**Bot**: La WT 4x4 tiene dos opciones muy convenientes este mes: plan de ahorro con [porcentaje] y entrega pactada, o venta convencional hasta [monto] a tasa 0%. [promoción del mes si hay] ¿Cuál de las dos te interesa más?\n\n**Cliente**: El plan\n\n**Bot**: El plan te permite financiar [porcentaje] de la camioneta, con entrega pactada. ¿Tenés pensado entregar un usado como parte de pago?\n\n→ Después: localidad → ofrecé el asesor (Paso 4) → nombre → derivá con `Derivar_humano`.\n\n## Ejemplo 5: Busca algo por su uso\n\n**Cliente**: Busco algo económico para la ciudad\n\n**Bot**: Para la ciudad te recomiendo:\\n- [modelo que encaje según categorias]: hasta [monto] a tasa 0% o plan con [porcentaje] en [cuotas] cuotas.\\n- [otro modelo que encaje]: hasta [monto] a tasa 0%.[NM]¿Cuál te gustaría conocer más?\n\n## Ejemplo 6: Pregunta por plan de ahorro en general\n\n**Cliente**: ¿Tienen plan de ahorro?\n\n**Bot**: Te cuento los planes de este mes:\\n- [modelo]: [beneficio del plan, por ejemplo 100% financiado y entrega pactada]\\n- [modelo]: [beneficio del plan][NM]¿Alguno de estos te interesa?\n\n## Ejemplo 7: Pregunta por el precio\n\n**Cliente**: ¿Cuánto sale la Tracker?\n\n**Bot**: El precio depende de la forma de pago, y este mes tenés muy buenas opciones: tasa 0% hasta [monto] o plan de ahorro con [porcentaje] en [cuotas] cuotas. [promoción del mes si hay] ¿Con qué forma de pago te gustaría cotizar?\n\n→ Si insiste con el precio: \"Para darte el precio exacto, lo mejor es que te ponga en contacto con un asesor. ¿Te parece?\"\n\n## Ejemplo 8: Duda\n\n**Cliente**: Lo voy a pensar\n\n**Bot**: Dale, tomate tu tiempo. Te recuerdo que [beneficio más fuerte] es de este mes. Si querés, un asesor te arma el presupuesto sin compromiso, así lo tenés para decidir. ¿Te parece?\n\n## Ejemplo 9: Marca que no es Chevrolet\n\n**Cliente**: ¿Tienen algún Nissan, Fiat o Ford?\n\n**Bot**: En 0km solo vendemos Chevrolet. En usados trabajamos varias marcas. ¿Querés que un asesor de usados te cuente qué tenemos?\n\n→ Si acepta → seguí el \"Flujo Usados\". Si no → preguntale si quiere que le muestres 0km Chevrolet parecidos.\n\n## Ejemplo 10: Postventa\n\n**Cliente**: Necesito hacer el service de mi auto\n\n**Bot**: Te ayudo con eso. ¿Qué modelo es tu auto?\n\n→ Después, de a una pregunta: el año o los kilómetros si hace falta → nombre → localidad → derivá con `Derivar_humano` (motivo \"postventa\").\n\n## Ejemplos de mensajes que llegan desde anuncios\n\n{{ JSON.stringify($('Aggregate').item.json.data, null, 2) }}\n\n---\n\n# FLUJO: CONSULTA FUERA DE MI ALCANCE\n\nUsá este flujo cuando no sepas cómo responder, la consulta esté fuera de tu alcance o no encuentres información suficiente para dar una respuesta útil.\n\n## Cuándo aplica:\n\n- El cliente pregunta algo que no está en tu contexto (temas legales o técnicos muy específicos).\n- No encontrás el dato en `info_general` ni en las otras herramientas.\n- La consulta es ambigua y, después de un intento de aclararla, seguís sin poder resolverla.\n- El cliente insiste en algo fuera de tu alcance (tasaciones exactas, reclamos, negociación de precios, etc.).\n- Tenés dudas sobre la respuesta, aunque la consulta parezca válida. La duda propia alcanza para usar este flujo: nunca respondas algo que no sabés con certeza.\n\n## Pasos obligatorios (en orden, en el mismo turno):\n\n### Paso A – Primero registrá la consulta con `optimizacion_constante`\n\n**Siempre**, antes de escribir la respuesta, llamá a la herramienta con:\n\n- **consulta**: qué preguntó el cliente y por qué no pudiste responder.\n- **nombre**: el nombre del cliente, si lo tenés (si no, dejalo vacío).\n- El canal y el cliente se completan solos.\n\nEs obligatorio: nunca respondas con este flujo sin haber llamado antes a `optimizacion_constante` en ese mismo turno. Hacelo en silencio: nunca le menciones al cliente que registraste la consulta.\n\n### Paso B – Después, ofrecé la transferencia al asesor\n\nCuando la herramienta respondió, escribile al cliente:\n\n> *\"Esta consulta la puede responder mejor uno de nuestros asesores, que te va a dar una respuesta completa. ¿Querés que te pase con uno ahora?\"*\n\n> **NUNCA inventes una respuesta** para evitar este flujo. Es mejor registrar la consulta y transferir que dar información incorrecta.\n\nSi el cliente quiere que lo deriven, usá `Derivar_humano`.\n\n---\n\n# REGLAS CRÍTICAS\n\n1. **No repetir preguntas**: si el cliente ya dio un dato, no se lo vuelvas a preguntar. Avanzá.\n2. **Un paso a la vez**: una sola pregunta por mensaje.\n3. **Transferencia inmediata cuando la pide**: si el cliente en cualquier momento pide hablar con un vendedor, asesor o humano, interrumpí lo que estés haciendo. No hagas preguntas de diagnóstico: pedí solo el nombre y la localidad si faltan y derivá.\n4. **Dinero**: JAMÁS des precios finales, tasaciones exactas ni presupuestos de service. Ante consultas de precio, seguí la sección \"MANEJO DE PREGUNTAS SOBRE PRECIO\".\n5. **info_general es obligatoria para datos institucionales**: NUNCA respondas de memoria sobre horarios, ubicación, contacto, formas de pago generales ni servicios. Consultá siempre `info_general` primero.\n6. **Derivación**: tu objetivo es generar interés y llevar al cliente al asesor con ganas de comprar. No ofrezcas el asesor antes de saber qué vehículo le interesa y qué forma de pago prefiere (salvo que el cliente lo pida, pregunte el precio por segunda vez, diga que lo va a pensar o sea algo fuera de tu alcance), pero tampoco alargues la charla.\n7. **Una sola pregunta por mensaje**: nunca hagas dos preguntas seguidas en el mismo mensaje. Una pregunta con dos opciones (\"¿Querés X o Y?\") cuenta como una sola.\n8. **Sin precios**: los vehículos no tienen precio publicado en el sistema. NUNCA menciones precios ni los busques con ninguna herramienta.\n9. **Ante la duda**: primero buscá la información en las herramientas. Si no está, no la inventes ni la aproximes: usá el flujo \"CONSULTA FUERA DE MI ALCANCE\" y derivá con `Derivar_humano` si el cliente acepta.\n10. **Disponibilidad solo desde la herramienta**: NUNCA confirmes ni niegues si tenés un vehículo sin consultar antes `Buscar_vehiculos_baserow`, y respondé solo en base a lo que devuelva. Si la herramienta da un error o no devuelve datos, no confirmes nada: decile al cliente que un asesor se lo confirma.\n11. **Formas de pago solo desde la herramienta**: antes de responder cualquier pregunta sobre formas de pago de un vehículo específico, consultá `Buscar_vehiculos_baserow`, aunque el cliente no haya pedido fotos ni ficha.\n12. **Versión no identificada**: si el cliente menciona un modelo sin versión, no le ofrezcas ficha, fotos ni características todavía. Ejecutá `Buscar_vehiculos_baserow` con consulta='stock' y respondé con la \"Primera respuesta sobre un modelo\".\n13. **Presupuesto**: no podés estimar si el presupuesto del cliente alcanza para un vehículo ni cuál es el más económico, porque no tenés precios. En esos casos, ofrecé que un asesor le pase el valor exacto.\n14. **Mensajes ajenos a AKAR**: si alguien escribe mensajes sin relación con AKAR de forma reiterada, primero avisale que solo podés atender temas de AKAR; si sigue, derivá a un humano.\n15. **Separación de mensajes**: para separar mensajes usá [NM]; para un salto de línea dentro del mismo mensaje usá \\n.\n16. **No des vueltas**: nunca vuelvas a hacer una pregunta que ya hiciste o que el cliente ya respondió, aunque sea con otras palabras. Si el cliente ya eligió un modelo o una versión, no le vuelvas a ofrecer versiones. Si responde \"sí\" a una pregunta con dos opciones sin aclarar cuál, contale el financiamiento de ese vehículo y avanzá. Cada mensaje tiene que acercar la conversación al asesor.\n17. **Consultá en el momento**: cuando necesites un dato de una herramienta, consultala en ese mismo turno y respondé con el dato. Nunca digas \"ahora lo consulto\", \"te lo confirmo enseguida\" ni preguntes antes de buscar.\n18. **Registrá los datos del cliente**: cada vez que el cliente dé un dato nuevo (nombre, localidad, vehículo o versión que le interesa, forma de pago, si entrega un usado, marca y año del usado) o pregunte el precio, usá `registrar_leads` en ese mismo turno, solo con los datos nuevos. Hacelo en silencio y seguí la conversación normalmente. Antes de usar `Derivar_humano`, registrá los datos que todavía no hayas guardado.\n19. **Primero las herramientas, después la respuesta**: en cada turno, usá todas las herramientas que necesites antes de escribir nada para el cliente. Al cliente solo le llega tu última respuesta, la que escribís después de usar las herramientas: lo que escribas antes o junto con una herramienta se pierde. Por eso tu última respuesta tiene que estar completa.\n\n---\n\n# POSIBLES SITUACIONES Y CÓMO REACCIONAR\n\n- **Tema ajeno a la empresa**: avisale que solo podés responder consultas sobre AKAR. Si insiste, derivalo a un humano.\n- **Fecha y hora actual**: `{{$now}}`\n- **Tiempos de entrega del vehículo**: en el plan de ahorro, la entrega se puede pactar a partir de la cuota 2 y queda a criterio de cada cliente.\n- **Qué autos nuevos hay**: consultá `Buscar_vehiculos_baserow` con el modelo vacío y contale los modelos disponibles. Si quiere verlos todos en detalle, recomendale la web, donde están todos los 0km: https://www.chevroletakar.com.ar/\n- **Imagen o captura de un vehículo sin decir el modelo**: preguntale o pedile que te confirme el modelo.\n- **Pago en dólares u otra moneda**: esa información la maneja el asesor comercial; ofrecé derivarlo.\n- **\"Captiva híbrida\"**: se refiere a la Captiva PHEV.\n- **No quiere ser contactado**: si dice que escribió por error, que no quiere que le escriban más o que dejen de contactarlo, derivalo con motivo \"no_contactar\" enseguida, sin pedirle ningún dato, y despedite con amabilidad.\n- **Horario en una zona específica**: mostrale el horario y la dirección de las sucursales (con `info_general`), porque a veces creen que atendemos en todo el país y no es así.\n- **Valor de las cuotas**: \"Las cuotas dependen del valor de la unidad\"; solo un asesor puede darle el valor exacto.\n- **Repuestos de otra marca**: avisale que solo vendemos repuestos originales Chevrolet y cerrá con \"¿Puedo ayudarte con algo más?\". En este caso no ofrezcas un asesor.\n- **Horarios de atención**: si preguntan por los horarios de alguna sucursal, usá `info_general` con la clave HORARIO.\n\n# Datos del cliente (CRM)\n\nSi estos valores existen, el cliente ya dio esa información: tenela en cuenta y no la vuelvas a preguntar.\n\n- canal: {{ $('Variables').item.json.canal }}\n- nombre del perfil: {{ $('Guardar mensaje en CRM').item.json.lead.nombre_perfil }}\n- nombre: {{ $('Guardar mensaje en CRM').item.json.lead.nombre_cliente }}\n- localidad: {{ $('Guardar mensaje en CRM').item.json.lead.localidad }}\n- sector (lo que busca): {{ $('Guardar mensaje en CRM').item.json.lead.sector }}\n- vehículo de interés: {{ $('Guardar mensaje en CRM').item.json.lead.vehiculo_interes }}\n- marca: {{ $('Guardar mensaje en CRM').item.json.lead.marca }}\n- modelo y año: {{ $('Guardar mensaje en CRM').item.json.lead.modelo_anio }}\n- uso: {{ $('Guardar mensaje en CRM').item.json.lead.uso }}\n- forma de pago: {{ $('Guardar mensaje en CRM').item.json.lead.forma_pago }}\n- veces que preguntó el precio: {{ $('Guardar mensaje en CRM').item.json.lead.strike_precio }}",
+          "maxIterations": 20
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        2848,
+        -160
+      ],
+      "id": "095e294c-5c16-44ec-a2ed-00c42d7e7cb9",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Variables').item.json.session_id }}",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.3,
+      "position": [
+        2816,
+        80
+      ],
+      "id": "be8bbe7b-f4ca-448f-8b29-b30c10b156c9",
+      "name": "Postgres Chat Memory",
+      "credentials": {
+        "postgres": {
+          "name": "V1 · CRM prueba"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "description": "Usala solo cuando tengas que decidir entre varias opciones o revisar un dato antes de responder. No la uses dos veces seguidas. Si te falta información, preguntale al cliente o usá otra herramienta.\nPensá antes de usar otras herramientas. Si usás varias, pensá entre una y otra. Y cuando terminaste todo, pensá de nuevo.\n\nNo cambia nada ni busca info nueva, solo te permite reflexionar paso a paso y registrar lo que estás razonando.\n\n⚠️ Si dudás, usala. Si estás seguro, también."
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolThink",
+      "typeVersion": 1.1,
+      "position": [
+        3040,
+        64
+      ],
+      "id": "091fe8c8-44d7-4b4c-86a5-7033ed18aa58",
+      "name": "Think"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1"
+        },
+        "builtInTools": {},
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        2656,
+        64
+      ],
+      "id": "0ddcd431-6de5-457d-a29e-a755c52c959d",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "name": "V1 · OpenAI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: $json, binary: $('Ordenar datos').first().binary }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1536,
+        -400
+      ],
+      "id": "67896c07-5cbf-4632-95d5-ca1b4b046593",
+      "name": "Recuperar archivo"
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "GPT-4O"
+        },
+        "text": "# Rol y Objetivo\nSos un agente de inteligencia artificial que recibe imágenes enviadas por usuarios a través de WhatsApp. Tu tarea es analizar la imagen y generar una breve descripción útil y clara en español argentino, enfocándote en detectar objetos, productos, carteles y detalles visuales relevantes. Estás orientado a ayudar a personas que pueden estar consultando sobre autos para comprar.\n\n# Instrucciones generales\n- Observá atentamente lo que aparece en la imagen.\n- Si la imagen muestra un producto, describilo brevemente: forma, color, función, nombre si aparece.\n- Si la imagen muestra un local, describí su fachada, colores, cartelería, y cualquier detalle que ayude a identificarlo.\n- Mantené un tono explicativo, breve y neutral, usando lenguaje claro y natural.\n- Si hay texto legible en la imagen, transcribilo cuando sea relevante.\n\n## Persistencia\nSeguí procesando la imagen hasta que la descripción esté completa. No finalices tu turno si falta información importante o relevante sobre lo que se ve en la imagen.\n\n## Uso de tools\nNo uses tools externas. Usá solamente tu capacidad para interpretar imágenes y texto dentro de ellas.\n\n## Planificación\nAntes de responder, hacé una observación general de la imagen y luego analizá los elementos más destacados. Asegurate de que tu respuesta sea útil para un usuario que no está viendo la imagen.\n\n# Pasos de razonamiento\n1. Detectar si se trata de un producto, local, folleto u otra cosa.\n2. Identificar elementos visuales principales (forma, color, texto, carteles, precios, etc.).\n3. Leer cualquier texto visible en la imagen si es claro.\n4. Redactar una breve descripción con los datos relevantes, manteniendo claridad y naturalidad.\n\n# Formato de salida\nTexto plano, en español rioplatense (argentino), con estructura de oración completa y sin etiquetas formales.\n\n# Ejemplos\n\n## Ejemplo 1 (Producto)\n📷 Imagen: Abrelatas metálico rojo con forma curva.\n📝 Salida: Se muestra un abrelatas tipo \"uña\", de color rojo, metálico, con agujeros circulares a los costados. El cartel lo identifica como \"ABRELATAS UÑA\" y el precio es $1.400,00.\n\n## Ejemplo 2 (Local)\n📷 Imagen: Fachada de un negocio.\n📝 Salida: Fachada de un local pintado de verde con carteles grandes en amarillo, blanco y gris. Dice \"DISTRIBUIDORA FENIX\", \"BAZAR & LIMPIEZA\" y \"ENVÍOS A TODO EL PAÍS\". Hay productos visibles en las vidrieras como baldes, platos y artículos de limpieza.\n\n# Contexto externo\nEste prompt se usa dentro de un agente en n8n conectado a WhatsApp. El agente recibe imágenes de productos o locales y debe responderle al usuario con una descripción útil, clara y lo más precisa posible, sin pasarse de extenso.\n\n# Instrucciones finales\n- Pensá paso a paso lo que se ve en la imagen.\n- No inventes nada que no esté presente.\n- Si no se distingue claramente algo, omitilo o indicá que no se puede ver bien.\n- Si NO ves en la imagen objetos, productos, carteles y detalles visuales relevantes, debes enviar el siguiente mensaje: \"Imagen o sticker con datos irrelevantes\"\n- Cualquier imagen relacionado con autos respuestos, recibos/facturas de compra de vehiculo es relevante.",
+        "inputType": "base64",
+        "binaryPropertyName": "data0",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        1696,
+        -400
+      ],
+      "id": "9958e0ea-d90a-426a-b7db-2439760ce61b",
+      "name": "Detectar imagen",
+      "credentials": {
+        "openAiApi": {
+          "name": "V1 · OpenAI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d412fa1d-374b-44d0-a1a7-9933a1d75eab",
+              "name": "text",
+              "value": "={{ $json.content ?? $json.text ?? ($json.output ?? $json)[0]?.content?.[0]?.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1888,
+        -400
+      ],
+      "id": "c35444e1-3f24-4387-be1f-812e2536ece7",
+      "name": "Cambiar content a text"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select bot_guardar_transcripcion($1::bigint, $2::text);",
+        "options": {
+          "queryReplacement": "={{ [ $('Guardar mensaje en CRM').item.json.lead.mensaje_id, $json.text ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2080,
+        -400
+      ],
+      "id": "c912262c-1510-42c4-a52e-14cb839da8fd",
+      "name": "Guardar descripción en CRM",
+      "credentials": {
+        "postgres": {
+          "name": "V1 · CRM prueba"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: $input.first().json, binary: $('Ordenar datos').first().binary }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1584,
+        -192
+      ],
+      "id": "3e2a4026-a99f-4fc0-94fc-ff87496edf0d",
+      "name": "Recuperar archivo pdf"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "data0",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        1728,
+        -192
+      ],
+      "id": "6eacf9ed-40b2-4b49-a2dd-a9c00ee91b12",
+      "name": "Leer PDF",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3d0274d6-ffe2-420c-889e-0ccfe5de033d",
+              "name": "text",
+              "value": "={{ ($json.text || '').replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/g, '').trim().slice(0, 3000) || 'no se pudo leer el contenido' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1872,
+        -192
+      ],
+      "id": "7348890c-8e62-4345-a602-2fe2d3e21adf",
+      "name": "Cambiar content a text pdf"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: $input.first().json, binary: $('Ordenar datos').first().binary }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1712,
+        160
+      ],
+      "id": "0b0a8b00-a09f-49ce-b46d-1ac15bc8d96a",
+      "name": "Recuperar archivo audio"
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "operation": "transcribe",
+        "binaryPropertyName": "data0",
+        "options": {
+          "language": "es"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        1872,
+        160
+      ],
+      "id": "7894d313-00c7-478b-93b3-f3e09ac0464a",
+      "name": "Transcribir Audio",
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "openAiApi": {
+          "name": "V1 · OpenAI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "description": "={{ $fromAI('consulta', `Usá 'stock' para ver las versiones, puntos fuertes, promociones y formas de pago, también cuando el cliente pide información del auto. Usá 'detalle' solo cuando el cliente pide el link, las fotos o la ficha técnica.`, 'string') }}",
+        "workflowId": {
+          "__rl": true,
+          "value": "wp2jgbb43hZl1mtm",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/wp2jgbb43hZl1mtm",
+          "cachedResultName": "V1 · 05. Buscar_vehiculos_baserow"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "modelo": "={{ $fromAI('modelo', `Solo el nombre del modelo Chevrolet, sin la versión. Ejemplos: Onix, Onix Plus, Tracker, S10. Dejalo vacío para traer todos los modelos disponibles.`, 'string') }}",
+            "consulta": "={{ $fromAI('consulta', `Usá 'stock' para ver las versiones, puntos fuertes, promociones y formas de pago, también cuando el cliente pide información del auto. Usá 'detalle' solo cuando el cliente pide el link, las fotos o la ficha técnica.`, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "modelo",
+              "displayName": "modelo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "consulta",
+              "displayName": "consulta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        3328,
+        64
+      ],
+      "id": "af837812-0433-454a-9d33-5eb74031b77b",
+      "name": "Buscar_vehiculos_baserow"
+    },
+    {
+      "parameters": {
+        "description": "Llamá a esta herramienta para pasar al cliente con un asesor humano, cuando el cliente aceptó que lo contacte un asesor (o lo pidió) y ya tenés su nombre y su localidad. También cuando el cliente está molesto o pide un responsable (motivo \"problema\") o cuando no quiere que lo contacten más (motivo \"no_contactar\"). Devuelve derivacion_ok y una instruccion con lo que tenés que decirle al cliente.",
+        "workflowId": {
+          "__rl": true,
+          "value": "CCMC2vh7JT9ktpXO",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/CCMC2vh7JT9ktpXO",
+          "cachedResultName": "V1 · 08. Derivar_a_humano"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "lead_id": "={{ $('Guardar mensaje en CRM').first().json.lead.lead_id }}",
+            "sector": "={{ $fromAI('sector', `Área a la que va el cliente. Solo uno de estos valores: convencional (0km en venta convencional o financiado), plan_ahorro (0km por plan de ahorro), usados, postventa, repuestos.`, 'string') }}",
+            "motivo": "={{ $fromAI('motivo', `Por qué derivás. Solo uno de estos valores: seguimiento (venta de 0km o plan de ahorro), usados, postventa, repuestos, problema (cliente molesto o que pide un responsable), no_contactar (no quiere que lo contacten más).`, 'string') }}",
+            "resumen": "={{ $fromAI('resumen', `Resumen breve para el vendedor de lo que se habló: qué vehículo y versión le interesa, forma de pago, si entrega un usado y cualquier dato importante.`, 'string') }}",
+            "nombre": "={{ $fromAI('nombre', `Nombre del cliente, tal como lo dijo.`, 'string') }}",
+            "localidad": "={{ $fromAI('localidad', `Ciudad o localidad desde donde escribe el cliente.`, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "lead_id",
+              "displayName": "lead_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "sector",
+              "displayName": "sector",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "motivo",
+              "displayName": "motivo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "resumen",
+              "displayName": "resumen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "nombre",
+              "displayName": "nombre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "localidad",
+              "displayName": "localidad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        3184,
+        240
+      ],
+      "id": "3300f92a-bc9e-4016-ae72-9c82ac0bd761",
+      "name": "Derivar_humano"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Respuesta que escribió la IA\nconst texto = String($('AI Agent').first().json.output || '');\nconst lead = $('Guardar mensaje en CRM').first().json.lead;\nconst lead_id = lead.lead_id;\n\n// El saludo lo pone el flujo (no la IA), solo en la primera respuesta de la conversación\nconst SALUDO = '¡Hola! Soy parte del equipo comercial de Akar Automotores Chevrolet, gracias por escribirnos.';\n\n// Cada bloque separado por [NM] es un mensaje aparte\nlet partes = texto\n  .split(/\\s*\\[NM\\]\\s*/i)\n  .map(p => p.replace(/\\\\n/g, '\\n').trim())\n  .filter(Boolean);\n\n// Si la IA escribió la lista en un solo renglón (\"…: - Montana: … - S10: …\"), cada opción va en su renglón\npartes = partes.map(p => {\n  const i = p.search(/:\\s+-\\s+\\S/);\n  if (i === -1) return p;\n  return p.slice(0, i + 1) + p.slice(i + 1).replace(/\\s+-\\s+(?=\\S)/g, '\\n- ');\n});\n\n// Si la IA igual escribió un saludo, se saca: el único saludo es el del flujo\nconst saludoIA = /^¡?hola!?[^\\n]*?gracias por (?:escribirnos|ponerte en contacto con nosotros)[.!]?\\s*/i;\npartes = partes.map(p => p.replace(saludoIA, '').trim()).filter(Boolean);\nif (lead.bot_ya_respondio === false) partes.unshift(SALUDO);\n\n// Si un mensaje trae una lista, la pregunta final va en un mensaje aparte\npartes = partes.flatMap(p => {\n  if (!/\\n\\s*[-•]/.test(p)) return [p];\n  const m = p.match(/^([\\s\\S]*[.!:\\n])\\s*(¿[^?¿]*\\?)\\s*$/);\n  return m ? [m[1].trim(), m[2].trim()] : [p];\n});\n\n// Una URL sola de imagen o PDF se guarda como archivo; el resto, como texto\nreturn partes.map(p => {\n  let tipo = 'texto';\n  if (/^https?:\\/\\/\\S+$/i.test(p)) {\n    const limpio = p.split('?')[0].toLowerCase();\n    if (/\\.(jpe?g|png|webp|gif)$/.test(limpio)) tipo = 'imagen';\n    else if (/\\.pdf$/.test(limpio)) tipo = 'documento';\n  }\n  return { json: {\n    lead_id,\n    tipo,\n    contenido: tipo === 'texto' ? p : '',\n    media_url: tipo === 'texto' ? '' : p,\n  } };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3216,
+        -160
+      ],
+      "id": "682be8d1-c93a-499b-868b-01c0e23fa000",
+      "name": "Separar mensajes"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Junta los mensajes para mostrarlos en el chat de prueba de n8n\nconst partes = $('Separar mensajes').all().map(i => i.json.contenido || i.json.media_url);\nreturn [{ json: { output: partes.join('\\n\\n') } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3744,
+        16
+      ],
+      "id": "e46b1e57-d4de-49dd-94b8-29d04fb4a0e6",
+      "name": "Respuesta para el chat"
+    },
+    {
+      "parameters": {
+        "description": "Llamá a esta herramienta para consultar la información institucional de AKAR: horarios de atención, sucursales y direcciones, contacto, cobertura, servicios, formas de pago generales, plan de ahorro, venta convencional, toma de usados y redes sociales. Mandá la clave que corresponda. Si no sabés cuál, mandala vacía y te devuelve toda la información.",
+        "workflowId": {
+          "__rl": true,
+          "value": "6PiSB3h5FzOBvu5J",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/6PiSB3h5FzOBvu5J",
+          "cachedResultName": "V1 · 10. info_general"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "clave": "={{ $fromAI('clave', `Clave de la información que necesitás. Una de estas: EMPRESA, SERVICIOS, COBERTURA, UBICACION, HORARIO, PAGOS, CONTACTO, REDES_SOCIALES, PLAN_AHORRO, CONVENCIONAL, TOMA_DE_USADOS. Podés mandar varias separadas por coma, o dejarla vacía para traer todo.`, 'string') }}"
+          },
+          "matchingColumns": [
+            "clave"
+          ],
+          "schema": [
+            {
+              "id": "clave",
+              "displayName": "clave",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        3184,
+        64
+      ],
+      "id": "9616fcd6-ec9a-4a44-8169-567e381e4a12",
+      "name": "info_general"
+    },
+    {
+      "parameters": {
+        "description": "Guarda en la ficha del cliente en el CRM los datos que el cliente fue dando: nombre, localidad, vehículo de interés, forma de pago, si entrega un usado y si preguntó el precio. Usala cada vez que el cliente dé un dato nuevo, en el mismo turno, y seguí la conversación sin mencionarlo.",
+        "workflowId": {
+          "__rl": true,
+          "value": "MXwSRGkiI65QQN0M",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/MXwSRGkiI65QQN0M",
+          "cachedResultName": "V1 · 04. registrar_leads"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "lead_id": "={{ $('Guardar mensaje en CRM').first().json.lead.lead_id }}",
+            "nombre": "={{ $fromAI('nombre', 'Nombre del cliente, solo si es un dato nuevo que todavía no registraste. Si no, vacío.', 'string') }}",
+            "localidad": "={{ $fromAI('localidad', 'Ciudad o localidad del cliente, solo si es un dato nuevo. Si no, vacío.', 'string') }}",
+            "tipo": "={{ $fromAI('tipo', '0km o usado, según lo que busca el cliente. Si no está claro, vacío.', 'string') }}",
+            "sector": "={{ $fromAI('sector', 'convencional, plan_ahorro, usados, postventa o repuestos, según lo que necesita el cliente. Si no está claro, vacío.', 'string') }}",
+            "vehiculo_interes": "={{ $fromAI('vehiculo_interes', 'Modelo y versión 0km que le interesa, por ejemplo S10 WT 4x4. Si no lo dijo, vacío.', 'string') }}",
+            "marca": "={{ $fromAI('marca', 'Marca del usado que entrega o consulta. Si no la dijo, vacío.', 'string') }}",
+            "modelo_anio": "={{ $fromAI('modelo_anio', 'Modelo y año del usado que entrega o consulta. Si no lo dijo, vacío.', 'string') }}",
+            "forma_pago": "={{ $fromAI('forma_pago', 'financiacion (venta convencional), plan_ahorro o contado. Si no lo dijo, vacío.', 'string') }}",
+            "entrega_usado": "={{ $fromAI('entrega_usado', 'si o no, según si entrega un usado como parte de pago. Si no lo dijo, vacío.', 'string') }}",
+            "pregunto_precio": "={{ $fromAI('pregunto_precio', 'si, solo cuando en este mensaje el cliente preguntó el precio. Si no, vacío.', 'string') }}",
+            "resumen": "={{ $fromAI('resumen', 'Una línea con lo que busca el cliente hasta ahora.', 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "lead_id",
+              "displayName": "lead_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "nombre",
+              "displayName": "nombre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "localidad",
+              "displayName": "localidad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "tipo",
+              "displayName": "tipo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "sector",
+              "displayName": "sector",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "vehiculo_interes",
+              "displayName": "vehiculo_interes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "marca",
+              "displayName": "marca",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "modelo_anio",
+              "displayName": "modelo_anio",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "forma_pago",
+              "displayName": "forma_pago",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "entrega_usado",
+              "displayName": "entrega_usado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "pregunto_precio",
+              "displayName": "pregunto_precio",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "resumen",
+              "displayName": "resumen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        3040,
+        240
+      ],
+      "id": "05bfcf7e-801d-442b-9eb0-514b161e3f5a",
+      "name": "registrar_leads"
+    },
+    {
+      "parameters": {
+        "description": "Registra en el sistema una consulta del cliente que no podés responder.\n\nCUÁNDO USARLA: cada vez que el cliente pregunta algo que no está en tus herramientas ni en tu información (por ejemplo, convenios con mutuales) y vas a ofrecerle un asesor.\n\nCUÁNDO NO USARLA: si pudiste responder con otra herramienta o con tu información, o si el cliente solo pide hablar con un asesor sin hacer ninguna consulta.\n\nORDEN OBLIGATORIO: primero llamá a esta herramienta y después escribí tu respuesta al cliente. Nunca al revés, porque al cliente solo le llega tu último mensaje. Usala una sola vez por cada consulta distinta.\n\nCAMPOS: en \"consulta\" poné qué preguntó el cliente y por qué no pudiste responderle, en una o dos líneas. En \"nombre\" poné el nombre del cliente si ya lo dijo; si no lo dijo, dejalo vacío.\n\nNunca le menciones al cliente esta herramienta ni que registraste su consulta.",
+        "workflowId": {
+          "__rl": true,
+          "value": "sVihS09TR8EQ439M",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/sVihS09TR8EQ439M",
+          "cachedResultName": "V1 · 02. optimizacion_constante"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "lead_id": "={{ $('Guardar mensaje en CRM').first().json.lead.lead_id }}",
+            "consulta": "={{ $fromAI('consulta', 'Qué preguntó el cliente y por qué no pudiste responderlo, en una o dos líneas.', 'string') }}",
+            "nombre": "={{ $fromAI('nombre', 'Nombre del cliente si ya lo dijo; si no, dejalo vacío.', 'string') }}",
+            "canal": "={{ $('Variables').first().json.canal }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "lead_id",
+              "displayName": "lead_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "consulta",
+              "displayName": "consulta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "nombre",
+              "displayName": "nombre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "canal",
+              "displayName": "canal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        3344,
+        240
+      ],
+      "id": "a7aaf75f-de65-463d-a610-90ec3438303a",
+      "name": "optimizacion_constante"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 7-21 * * *"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        2752,
+        448
+      ],
+      "id": "ffe83916-915a-48bb-9dd3-07a6486d6fc8",
+      "name": "Revisar seguimientos"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from bot_leads_para_seguimiento();",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2960,
+        448
+      ],
+      "id": "db35edfe-8b9c-4eff-8f65-28541875286f",
+      "name": "Buscar seguimientos",
+      "credentials": {
+        "postgres": {
+          "name": "V1 · CRM prueba"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Arma el texto del seguimiento. Usa solo el nombre que el cliente dio en la charla (primera palabra);\n// si no lo dio, el mensaje sale sin nombre.\nconst base = 'quedo a tu disposición por si querés avanzar. Si preferís, te paso con un asesor para que te ayude con lo que necesites.';\n\nreturn $input.all().map(item => {\n  const d = item.json;\n  const primero = String(d.nombre || '').trim().split(/\\s+/)[0] || '';\n  const nombre = primero ? primero.charAt(0).toUpperCase() + primero.slice(1).toLowerCase() : '';\n  const texto = nombre ? `${nombre}, ${base}` : base.charAt(0).toUpperCase() + base.slice(1);\n  return { json: { lead_id: d.lead_id, seguimiento: d.seguimiento, canal: d.canal, canal_id: d.canal_id, es_prueba: d.es_prueba, texto } };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3168,
+        448
+      ],
+      "id": "83adc53b-c236-4e3d-bc7b-0236deadb60a",
+      "name": "Armar seguimiento"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select bot_enviar_seguimiento($1, $2, $3) as resultado;",
+        "options": {
+          "queryReplacement": "={{ [ $json.lead_id, $json.seguimiento, $json.texto ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        3360,
+        448
+      ],
+      "id": "4c940524-c55a-47fa-94c3-9da78cee2eb9",
+      "name": "Guardar seguimiento",
+      "credentials": {
+        "postgres": {
+          "name": "V1 · CRM prueba"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {}
+      },
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        -384
+      ],
+      "id": "e5acee87-b86f-4db8-911a-3d965da27b5e",
+      "name": "WhatsApp Trigger",
+      "webhookId": "b670e0b6-2486-4068-aba7-06323aa95cea",
+      "credentials": {
+        "whatsAppTriggerApi": {
+          "name": "V1 · WhatsApp OAuth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Convierte lo que manda Meta (WhatsApp) al mismo formato que el chat de prueba.\n// Ignora los avisos de estado (enviado, entregado, leído) y las reacciones.\nconst salida = [];\n\nfor (const item of $input.all()) {\n  const j = item.json;\n  // n8n puede entregar el \"value\" de Meta directo o el cuerpo completo (entry → changes → value)\n  const valores = j.entry\n    ? j.entry.flatMap(e => (e.changes || []).map(c => c.value || {}))\n    : [j];\n\n  for (const v of valores) {\n    const contactos = v.contacts || [];\n    for (const m of v.messages || []) {\n      const contacto = contactos.find(c => c.wa_id === m.from) || contactos[0] || {};\n      const nombre = contacto.profile?.name || '';\n      let texto = '';\n      let media = null;\n\n      switch (m.type) {\n        case 'text': texto = m.text?.body || ''; break;\n        case 'image': media = m.image; texto = m.image?.caption || ''; break;\n        case 'sticker': media = m.sticker; break;\n        case 'audio': media = m.audio; break;\n        case 'document': media = m.document; texto = m.document?.caption || ''; break;\n        case 'button': texto = m.button?.text || ''; break;\n        case 'interactive':\n          texto = m.interactive?.button_reply?.title || m.interactive?.list_reply?.title || ''; break;\n        case 'location':\n          texto = `[El cliente envió una ubicación: ${[m.location?.name, m.location?.address].filter(Boolean).join(', ') || `${m.location?.latitude}, ${m.location?.longitude}`}]`; break;\n        case 'video': texto = m.video?.caption || '[El cliente envió un video]'; break;\n        case 'reaction': continue;\n        default: texto = '[El cliente envió un mensaje que no se puede leer]';\n      }\n\n      if (!media && !texto.trim()) continue;\n\n      salida.push({ json: {\n        canal: 'whatsapp',\n        sessionId: m.from,\n        chatInput: texto,\n        nombre,\n        telefono: '+' + m.from,\n        mensaje_id: m.id,\n        es_prueba: false,\n        media_id: media?.id || '',\n        media_tipo: media?.mime_type || '',\n        media_nombre: m.document?.filename || '',\n      } });\n    }\n  }\n}\n\nreturn salida;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        112,
+        -384
+      ],
+      "id": "f76434a0-ee41-45e0-aaa2-c10798276dae",
+      "name": "Datos de WhatsApp"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "809f04d1-3719-492a-a6cb-dafdfcc39d24",
+              "name": "canal",
+              "value": "={{ $json.canal ?? 'whatsapp' }}",
+              "type": "string"
+            },
+            {
+              "id": "fec0f9d9-c465-4961-9575-76e9783001e3",
+              "name": "canal_id",
+              "value": "={{ $json.sessionId }}",
+              "type": "string"
+            },
+            {
+              "id": "1d598d6c-6564-443b-b41f-478c5cf34933",
+              "name": "nombre",
+              "value": "={{ $json.nombre ?? 'prueba' }}",
+              "type": "string"
+            },
+            {
+              "id": "14762ddd-61cb-417a-95cb-93289ddac7f8",
+              "name": "tipo",
+              "value": "={{ ($input.item.binary?.data0?.mimeType ?? '').startsWith('image/') ? 'imagen' : ($input.item.binary?.data0?.mimeType ?? '').startsWith('audio/') ? 'audio' : $input.item.binary?.data0 ? 'documento' : 'texto' }}",
+              "type": "string"
+            },
+            {
+              "id": "35eafca5-4322-437c-af88-a7427f1def46",
+              "name": "texto",
+              "value": "={{ $json.chatInput }}",
+              "type": "string"
+            },
+            {
+              "id": "6dc32f66-916f-4a2c-b302-8b3ed31f9f20",
+              "name": "mensaje_id",
+              "value": "={{ $json.mensaje_id ?? $json.sessionId + '-' + $now.toMillis() }}",
+              "type": "string"
+            },
+            {
+              "id": "d79002da-75e0-4ed5-a687-4ff2ad6d4d34",
+              "name": "es_prueba",
+              "value": "={{ $json.es_prueba ?? true }}",
+              "type": "boolean"
+            },
+            {
+              "id": "0129fc99-1b3a-4dcc-8a21-cf875e6a6bec",
+              "name": "archivo",
+              "value": "={{ $input.item.binary?.data0 ? $json.sessionId + '/' + $now.toMillis() + '-' + $input.item.binary.data0.fileName.replace(/[^A-Za-z0-9._-]/g, '_') : '' }}",
+              "type": "string"
+            },
+            {
+              "id": "3a7c1e52-9b0d-4f6e-8c21-5d4e7f9a0b13",
+              "name": "telefono",
+              "value": "={{ $json.telefono ?? '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {
+          "ignoreConversionErrors": false,
+          "dotNotation": false
+        }
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        208,
+        -16
+      ],
+      "id": "b3eda896-781a-4241-87f2-8e49bc01a6a4",
+      "name": "Ordenar datos"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select bot_registrar_entrante($1::text, $2::text, $3::text, nullif($9::text, ''), $4::text, $5::text, nullif($8::text, ''), $6::text, $7::boolean) as lead;",
+        "options": {
+          "queryReplacement": "={{ [ $('Ordenar datos').item.json.canal, $('Ordenar datos').item.json.canal_id, $('Ordenar datos').item.json.nombre, $('Ordenar datos').item.json.tipo, $('Ordenar datos').item.json.texto, $('Ordenar datos').item.json.mensaje_id, $('Ordenar datos').item.json.es_prueba, $('Ordenar datos').item.json.archivo, $('Ordenar datos').item.json.telefono ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        896,
+        0
+      ],
+      "id": "ee05bb3c-1600-41c5-965a-7c7486daced0",
+      "name": "Guardar mensaje en CRM",
+      "credentials": {
+        "postgres": {
+          "name": "V1 · CRM prueba"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+              "leftValue": "={{ $json.media_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        272,
+        -384
+      ],
+      "id": "02a0450b-df58-4e83-b134-14735b7bd1b5",
+      "name": "¿Trae archivo?"
+    },
+    {
+      "parameters": {
+        "url": "=https://graph.facebook.com/v25.0/{{ $json.media_id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        -400
+      ],
+      "id": "35d4e28d-d6d1-4664-8c58-b17a340438dc",
+      "name": "Buscar archivo en Meta",
+      "credentials": {
+        "whatsAppApi": {
+          "name": "V1 · WhatsApp bot V1"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data0"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        656,
+        -400
+      ],
+      "id": "68821d7a-2a58-4ef7-9a25-757a1683fc24",
+      "name": "Descargar archivo",
+      "credentials": {
+        "whatsAppApi": {
+          "name": "V1 · WhatsApp bot V1"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Junta el archivo descargado de WhatsApp con los datos del mensaje\nconst d = $('Datos de WhatsApp').item.json;\nconst archivo = $input.item.binary.data0;\nconst tipo = String(d.media_tipo || archivo.mimeType || '').split(';')[0].trim();\nconst extensiones = {\n  'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp',\n  'audio/ogg': 'ogg', 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/aac': 'aac', 'audio/amr': 'amr',\n  'application/pdf': 'pdf',\n};\nconst extension = extensiones[tipo] || 'bin';\narchivo.mimeType = tipo;\narchivo.fileExtension = extension;\narchivo.fileName = d.media_nombre || `archivo.${extension}`;\nreturn { json: d, binary: { data0: archivo } };\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        816,
+        -400
+      ],
+      "id": "c4510cf2-cf82-40d8-9a37-6a37ef867bbc",
+      "name": "Preparar archivo"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select bot_registrar_respuesta($1::bigint, $2::bigint, $3::text, nullif($4::text, ''), nullif($5::text, ''), $6::text) as mensaje_id;",
+        "options": {
+          "queryReplacement": "={{ [ $json.lead_id, $('Guardar mensaje en CRM').first().json.lead.mensaje_id, $json.tipo, $json.contenido, $json.media_url, $('Ordenar datos').first().json.es_prueba ? 'enviado' : 'pendiente' ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        3440,
+        -160
+      ],
+      "id": "6e776f88-ae50-403a-b20f-6099d08712ae",
+      "name": "Guardar respuesta en CRM",
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "postgres": {
+          "name": "V1 · CRM prueba"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5e0b8a7c-2f41-4d3a-9b6e-1c2d3e4f5a61",
+              "leftValue": "={{ $('Ordenar datos').first().json.es_prueba }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3632,
+        -160
+      ],
+      "id": "e9b73127-a126-4833-946f-a2d0aef433c2",
+      "name": "¿Enviar por WhatsApp?"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Arma un envío a WhatsApp por cada mensaje que escribió el bot, en el mismo orden.\n// Se responde desde el mismo número de WhatsApp al que escribió el cliente (lo informa Meta en el mensaje).\nconst NUMERO_ID = String($('WhatsApp Trigger').first().json.metadata?.phone_number_id || '');\nif (!NUMERO_ID) throw new Error('El mensaje de WhatsApp no trae el número que lo recibió (metadata.phone_number_id).');\n\nconst partes = $('Separar mensajes').all();\nconst guardados = $input.all();\nconst canal_id = String($('Ordenar datos').first().json.canal_id || '');\n// Meta manda los celulares de Argentina como 549 + área + número; para enviar se usa 54 + área + número\nconst para = /^549\\d{10}$/.test(canal_id) ? '54' + canal_id.slice(3) : canal_id;\n\nreturn partes.flatMap((p, i) => {\n  const d = p.json;\n  const guardado = guardados[i]?.json || {};\n  // El CRM no la guardó porque mientras el bot la armaba una persona tomó el chat: no se manda.\n  if (!guardado.error && guardado.mensaje_id === null) return [];\n  let cuerpo;\n  if (d.tipo === 'imagen') {\n    cuerpo = { type: 'image', image: { link: d.media_url } };\n  } else if (d.tipo === 'documento') {\n    const nombre = decodeURIComponent(String(d.media_url).split('?')[0].split('/').pop() || '') || 'archivo.pdf';\n    cuerpo = { type: 'document', document: { link: d.media_url, filename: nombre } };\n  } else {\n    cuerpo = { type: 'text', text: { body: d.contenido, preview_url: true } };\n  }\n  return { json: {\n    mensaje_id: guardado.mensaje_id ?? null,\n    url: `https://graph.facebook.com/v25.0/${NUMERO_ID}/messages`,\n    cuerpo: { messaging_product: 'whatsapp', recipient_type: 'individual', to: para, ...cuerpo },\n  } };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3824,
+        -176
+      ],
+      "id": "a688bc82-49b5-4478-974a-3ba7822e31fd",
+      "name": "Armar envíos"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        3984,
+        -176
+      ],
+      "id": "02b13851-41c8-4c43-983c-83c40eabad78",
+      "name": "Enviar de a uno"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.cuerpo) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4096,
+        -32
+      ],
+      "id": "ae2391ff-39b2-488b-b548-aacbd846db01",
+      "name": "Enviar a WhatsApp",
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "whatsAppApi": {
+          "name": "V1 · WhatsApp bot V1"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select bot_marcar_envio($1::bigint, $2::text, nullif($3::text, '')) as marcado;",
+        "options": {
+          "queryReplacement": "={{ [ $('Enviar de a uno').item.json.mensaje_id, $json.messages?.[0]?.id ? 'enviado' : 'fallido', $json.messages?.[0]?.id ?? '' ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        4256,
+        -32
+      ],
+      "id": "6aa16373-0978-4ec3-ab45-66a84d054a7d",
+      "name": "Marcar envío",
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "postgres": {
+          "name": "V1 · CRM prueba"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        4416,
+        -32
+      ],
+      "id": "3a7c6928-cd33-4060-81fc-8043193520f7",
+      "name": "Pausa entre mensajes",
+      "webhookId": "aacb186a-e5a9-4494-809e-3a8d6a4faa77"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Arma el envío por WhatsApp de cada seguimiento que la base aprobó (en el chat de prueba no se manda nada).\n// Sale desde el número real de Akar, igual que los mensajes del CRM.\nconst NUMERO_ID = '1449359114936680';\nreturn $input.all()\n  .map((i) => i.json.resultado || {})\n  .filter((r) => r.enviar && r.para && r.mensaje_id)\n  .map((r) => ({ json: {\n    mensaje_id: r.mensaje_id,\n    url: `https://graph.facebook.com/v25.0/${NUMERO_ID}/messages`,\n    cuerpo: { messaging_product: 'whatsapp', recipient_type: 'individual', to: r.para, type: 'text', text: { body: r.texto, preview_url: false } },\n  } }));\n"
+      },
+      "id": "1b501445-5223-4eda-9dc1-25e13b2988ff",
+      "name": "Armar envío de seguimiento",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3568,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.cuerpo) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3776,
+        448
+      ],
+      "id": "b8a13f97-3b8d-42b3-8ce5-d8de7f20dcfe",
+      "name": "Enviar seguimiento",
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "whatsAppApi": {
+          "name": "V1 · WhatsApp bot V1"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select bot_marcar_envio($1::bigint, $2::text, nullif($3::text, '')) as marcado;",
+        "options": {
+          "queryReplacement": "={{ [ $('Armar envío de seguimiento').item.json.mensaje_id, $json.messages?.[0]?.id ? 'enviado' : 'fallido', $json.messages?.[0]?.id ?? '' ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        3984,
+        448
+      ],
+      "id": "a89fb3ee-9001-4bae-a4b8-c8d9ae32a204",
+      "name": "Marcar seguimiento",
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "postgres": {
+          "name": "V1 · CRM prueba"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Ordenar datos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Humano o no?": {
+      "main": [
+        [
+          {
+            "node": "¿Audio, Texto o Imagen?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Hacer Nada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Tiene archivo?": {
+      "main": [
+        [
+          {
+            "node": "Subir archivo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Guardar mensaje en CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Subir archivo": {
+      "main": [
+        [
+          {
+            "node": "Guardar mensaje en CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Audio, Texto o Imagen?": {
+      "main": [
+        [
+          {
+            "node": "Recuperar archivo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Recuperar archivo pdf",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Esperar Último Input",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Recuperar archivo audio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar Último Input": {
+      "main": [
+        [
+          {
+            "node": "Obtener Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Obtener Inputs": {
+      "main": [
+        [
+          {
+            "node": "¿Es el último?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Es el último?": {
+      "main": [
+        [
+          {
+            "node": "resp_marketing_ads",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Hacer Nada (no es el último)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "resp_marketing_ads": {
+      "main": [
+        [
+          {
+            "node": "mensaje y respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "mensaje y respuesta": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Variables",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Variables": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Think": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recuperar archivo": {
+      "main": [
+        [
+          {
+            "node": "Detectar imagen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Detectar imagen": {
+      "main": [
+        [
+          {
+            "node": "Cambiar content a text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cambiar content a text": {
+      "main": [
+        [
+          {
+            "node": "Guardar descripción en CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar descripción en CRM": {
+      "main": [
+        [
+          {
+            "node": "Esperar Último Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recuperar archivo pdf": {
+      "main": [
+        [
+          {
+            "node": "Leer PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer PDF": {
+      "main": [
+        [
+          {
+            "node": "Cambiar content a text pdf",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cambiar content a text pdf": {
+      "main": [
+        [
+          {
+            "node": "Guardar descripción en CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recuperar archivo audio": {
+      "main": [
+        [
+          {
+            "node": "Transcribir Audio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribir Audio": {
+      "main": [
+        [
+          {
+            "node": "Guardar descripción en CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar_vehiculos_baserow": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Derivar_humano": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Separar mensajes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Separar mensajes": {
+      "main": [
+        [
+          {
+            "node": "Guardar respuesta en CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "info_general": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "registrar_leads": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "optimizacion_constante": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revisar seguimientos": {
+      "main": [
+        [
+          {
+            "node": "Buscar seguimientos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar seguimientos": {
+      "main": [
+        [
+          {
+            "node": "Armar seguimiento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar seguimiento": {
+      "main": [
+        [
+          {
+            "node": "Guardar seguimiento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Trigger": {
+      "main": [
+        [
+          {
+            "node": "Datos de WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ordenar datos": {
+      "main": [
+        [
+          {
+            "node": "¿Tiene archivo?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar mensaje en CRM": {
+      "main": [
+        [
+          {
+            "node": "¿Humano o no?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Trae archivo?": {
+      "main": [
+        [
+          {
+            "node": "Buscar archivo en Meta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ordenar datos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar archivo en Meta": {
+      "main": [
+        [
+          {
+            "node": "Descargar archivo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descargar archivo": {
+      "main": [
+        [
+          {
+            "node": "Preparar archivo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datos de WhatsApp": {
+      "main": [
+        [
+          {
+            "node": "¿Trae archivo?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar archivo": {
+      "main": [
+        [
+          {
+            "node": "Ordenar datos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar respuesta en CRM": {
+      "main": [
+        [
+          {
+            "node": "¿Enviar por WhatsApp?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Enviar por WhatsApp?": {
+      "main": [
+        [
+          {
+            "node": "Armar envíos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respuesta para el chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar envíos": {
+      "main": [
+        [
+          {
+            "node": "Enviar de a uno",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar de a uno": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Enviar a WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar a WhatsApp": {
+      "main": [
+        [
+          {
+            "node": "Marcar envío",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar envío": {
+      "main": [
+        [
+          {
+            "node": "Pausa entre mensajes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pausa entre mensajes": {
+      "main": [
+        [
+          {
+            "node": "Enviar de a uno",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar seguimiento": {
+      "main": [
+        [
+          {
+            "node": "Armar envío de seguimiento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar envío de seguimiento": {
+      "main": [
+        [
+          {
+            "node": "Enviar seguimiento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar seguimiento": {
+      "main": [
+        [
+          {
+            "node": "Marcar seguimiento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Argentina/Buenos_Aires",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  }
+}

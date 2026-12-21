@@ -1,0 +1,121 @@
+{
+  "name": "V1 · 02. optimizacion_constante",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "lead_id",
+              "type": "number"
+            },
+            {
+              "name": "consulta"
+            },
+            {
+              "name": "nombre"
+            },
+            {
+              "name": "canal"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "0bbc3eac-3715-46fc-acfa-1e031a654d57",
+      "name": "Gatillo"
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "databaseId": "={{ 3 }}",
+        "tableId": "={{ 22 }}",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": 259,
+              "fieldValue": "={{ $json.consulta }}"
+            },
+            {
+              "fieldId": 260,
+              "fieldValue": "={{ $json.nombre}}"
+            },
+            {
+              "fieldId": 262,
+              "fieldValue": "={{ $json.canal }}"
+            },
+            {
+              "fieldId": 263,
+              "fieldValue": "={{ $json.lead_id }}"
+            },
+            {
+              "fieldId": 264,
+              "fieldValue": "={{ $now.setZone('America/Argentina/Buenos_Aires').toISO() }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.baserow",
+      "typeVersion": 1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "bb6096fe-0b65-4d5c-bbe1-89569cad6ba9",
+      "name": "guardar_consulta",
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "baserowApi": {
+          "name": "V1 · Baserow"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Resultado de guardar la consulta en Baserow\nconst r = $input.first().json;\nif (r.error || !r.id) {\n  return [{ json: { registrado: false, instruccion: 'No se pudo registrar la consulta. Seguí la conversación normalmente, sin mencionarlo al cliente.' } }];\n}\nreturn [{ json: { registrado: true, instruccion: 'Consulta registrada. Seguí la conversación normalmente, sin mencionarlo al cliente.' } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "cf0f8ca3-6bba-44f1-9193-2b9f5084c13e",
+      "name": "armar_respuesta"
+    }
+  ],
+  "connections": {
+    "Gatillo": {
+      "main": [
+        [
+          {
+            "node": "guardar_consulta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "guardar_consulta": {
+      "main": [
+        [
+          {
+            "node": "armar_respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  }
+}

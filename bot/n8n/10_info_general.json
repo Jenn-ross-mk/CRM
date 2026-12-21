@@ -1,0 +1,88 @@
+{
+  "name": "V1 · 10. info_general",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "clave"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "64092794-1d85-4664-813a-856e4aee4af3",
+      "name": "Gatillo"
+    },
+    {
+      "parameters": {
+        "databaseId": "={{ 3 }}",
+        "tableId": "={{ 20 }}",
+        "returnAll": true,
+        "additionalOptions": {}
+      },
+      "type": "n8n-nodes-base.baserow",
+      "typeVersion": 1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "3764d7cd-1281-43dd-b4ca-ea2d98d7573e",
+      "name": "obtener_info",
+      "alwaysOutputData": true,
+      "credentials": {
+        "baserowApi": {
+          "name": "V1 · Baserow"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Clave que pidió el bot (puede pedir varias separadas por coma)\nconst normalizar = (t) => String(t ?? '')\n  .normalize('NFD').replace(/[̀-ͯ]/g, '')\n  .toUpperCase().trim().replace(/\\s+/g, '_');\nlet pedidas = String($('Gatillo').first().json.clave || '')\n  .split(',').map(normalizar).filter(Boolean);\n\n// Dirección y horario van siempre juntos: si pide uno, se mandan los dos\nconst esUbicacionOHorario = (p) => /^(UBICACION|DIRECCION|SUCURSAL|HORARIO)/.test(p);\nif (pedidas.some(esUbicacionOHorario)) {\n  pedidas = [...new Set([...pedidas, 'UBICACION', 'HORARIO'])];\n}\n\n// Lee una columna sin importar mayúsculas y convierte selecciones en texto\nconst campo = (fila, nombre) => {\n  const clave = Object.keys(fila).find(k => k.toLowerCase() === nombre);\n  const v = clave === undefined ? null : fila[clave];\n  if (v && typeof v === 'object') return String(v.value ?? '').trim();\n  return String(v ?? '').trim();\n};\n\n// Todas las filas de Informacion_General\nconst filas = $input.all().map(i => i.json)\n  .filter(f => f.id)\n  .map(f => ({ clave: normalizar(campo(f, 'clave')), contenido: campo(f, 'contenido') }))\n  .filter(f => f.clave && f.contenido);\n\n// Busca la clave pedida (acepta \"HORARIO\" o \"HORARIOS\", con o sin texto después)\nconst base = (t) => t.replace(/S$/, '');\nconst coincide = (clave, pedida) => clave.startsWith(base(pedida));\nconst encontradas = filas.filter(f => pedidas.some(p => coincide(f.clave, p)));\n\n// Si no pidió clave o no existe, devuelve toda la información\nif (!encontradas.length) {\n  return [{ json: {\n    respuesta: pedidas.length ? 'No se encontró esa clave. Esta es toda la información institucional de AKAR.' : 'Información institucional de AKAR.',\n    informacion: filas,\n  } }];\n}\nreturn [{ json: { respuesta: 'Información institucional de AKAR.', informacion: encontradas } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "5117f5d4-86e7-4d62-b8a2-30e1621546db",
+      "name": "armar_respuesta"
+    }
+  ],
+  "connections": {
+    "Gatillo": {
+      "main": [
+        [
+          {
+            "node": "obtener_info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "obtener_info": {
+      "main": [
+        [
+          {
+            "node": "armar_respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  }
+}

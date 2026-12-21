@@ -1,0 +1,91 @@
+{
+  "name": "V1 · 05. Buscar_vehiculos_baserow",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "modelo"
+            },
+            {
+              "name": "consulta"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "007795ae-5355-4b8c-8ca9-7913e79525b0",
+      "name": "Gatillo"
+    },
+    {
+      "parameters": {
+        "databaseId": "={{ 3 }}",
+        "tableId": "={{ 19 }}",
+        "returnAll": true,
+        "additionalOptions": {}
+      },
+      "type": "n8n-nodes-base.baserow",
+      "typeVersion": 1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "1c02953d-1223-4a91-b30a-254336b4a577",
+      "name": "obtener_nuevos",
+      "alwaysOutputData": true,
+      "credentials": {
+        "baserowApi": {
+          "name": "V1 · Baserow"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Datos que manda el bot\nconst entrada = $('Gatillo').first().json;\nconst buscado = String(entrada.modelo || '').trim().toLowerCase();\nconst consulta = String(entrada.consulta || 'stock').trim().toLowerCase();\nconst hoy = $now.toFormat('yyyy-MM-dd');\n\n// Lee una columna sin importar mayúsculas (por ejemplo \"Financiamiento\")\nconst campo = (fila, nombre) => {\n  const clave = Object.keys(fila).find(k => k.toLowerCase() === nombre);\n  return clave === undefined ? null : fila[clave];\n};\n\n// Convierte lo que entrega Baserow en texto (selecciones, listas, vacíos)\nconst texto = (v) => {\n  if (v === null || v === undefined) return '';\n  if (Array.isArray(v)) return v.map(texto).filter(Boolean).join(', ');\n  if (typeof v === 'object') return String(v.value ?? v.name ?? '').trim();\n  return String(v).trim();\n};\n\n// Dirección del primer archivo de una columna de archivos\nconst archivo = (v) => (Array.isArray(v) && v.length && v[0].url) ? v[0].url : '';\n\n// Fecha de Baserow (2026-10-01 o 01/10/2026) en formato 2026-10-01\nconst fecha = (v) => {\n  const t = texto(v);\n  const m = t.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})$/);\n  return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : t.slice(0, 10);\n};\n\n// La promoción solo va si hoy está entre promo_desde y promo_hasta\nconst promoVigente = (fila) => {\n  const promo = texto(campo(fila, 'promocion'));\n  const desde = fecha(campo(fila, 'promo_desde'));\n  const hasta = fecha(campo(fila, 'promo_hasta'));\n  if (!promo) return '';\n  if (desde && hoy < desde) return '';\n  if (hasta && hoy > hasta) return '';\n  return promo;\n};\n\n// Saca los datos vacíos para que el bot no los mencione\nconst limpiar = (obj) => Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== ''));\n\n// Solo las filas marcadas como disponibles\nconst disponibles = $input.all().map(i => i.json)\n  .filter(f => f.id && campo(f, 'disponible') === true);\n\n// Buscar el modelo: \"Onix\" trae Onix y Onix Plus.\n// Si el bot mandó algo más largo (\"Onix RS Turbo\"), busca el modelo dentro de eso.\nconst modeloDe = (f) => texto(campo(f, 'modelo')).toLowerCase();\nlet encontrados = disponibles.filter(f => !buscado || modeloDe(f).includes(buscado));\nif (!encontrados.length) {\n  encontrados = disponibles.filter(f => modeloDe(f) && buscado.includes(modeloDe(f)));\n}\n\n// No se encontró el modelo: devolver la lista de todo lo disponible\nif (!encontrados.length) {\n  return [{ json: {\n    respuesta: 'Estos son los vehículos disponibles. No se encontró el modelo pedido con ese nombre.',\n    vehiculos: disponibles.map(f => `${texto(campo(f, 'modelo'))} ${texto(campo(f, 'version'))}`),\n  } }];\n}\n\n// Datos de cada versión (con 'detalle' se agregan ficha, link y foto)\nconst esDetalle = consulta !== 'stock';\nconst vehiculos = encontrados.map(f => limpiar({\n  modelo: texto(campo(f, 'modelo')),\n  version: texto(campo(f, 'version')),\n  categorias: texto(campo(f, 'categorias')),\n  segmento: texto(campo(f, 'segmento')),\n  transmision: texto(campo(f, 'transmision')),\n  combustible: texto(campo(f, 'combustible')),\n  puntos_fuertes: texto(campo(f, 'puntos_fuertes')),\n  opciones_de_pago: texto(campo(f, 'financiamiento')),\n  promocion: promoVigente(f),\n  ...(esDetalle ? {\n    ficha_tecnica: archivo(campo(f, 'ficha_tecnica')),\n    url_web: texto(campo(f, 'link_web')),\n    img_url: archivo(campo(f, 'foto')),\n  } : {}),\n}));\n\nreturn [{ json: {\n  respuesta: esDetalle ? 'Detalle de las versiones encontradas' : 'Versiones disponibles',\n  marca: 'Chevrolet',\n  vehiculos,\n} }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "6f250ed2-0123-493d-9e79-5af3d4617d53",
+      "name": "armar_respuesta"
+    }
+  ],
+  "connections": {
+    "Gatillo": {
+      "main": [
+        [
+          {
+            "node": "obtener_nuevos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "obtener_nuevos": {
+      "main": [
+        [
+          {
+            "node": "armar_respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  }
+}
