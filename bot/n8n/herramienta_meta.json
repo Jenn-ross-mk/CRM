@@ -1,0 +1,88 @@
+{
+  "name": "V1 · Herramienta Meta",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -128,
+        16
+      ],
+      "id": "f138efad-1c2c-49a3-8d0e-ed77767e5469",
+      "name": "Ejecutar a mano"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v25.0/2024088231900423/subscribed_apps",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        96,
+        16
+      ],
+      "id": "c05343c0-5f56-46da-a949-133542eadda7",
+      "name": "Suscribir cuenta Akar Automotores a la app",
+      "credentials": {
+        "whatsAppApi": {
+          "name": "V1 · WhatsApp bot V1"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://graph.facebook.com/v25.0/2024088231900423/subscribed_apps",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        320,
+        16
+      ],
+      "id": "2f55f1be-b669-4b55-a294-5967c55e5ee6",
+      "name": "Ver apps suscriptas",
+      "credentials": {
+        "whatsAppApi": {
+          "name": "V1 · WhatsApp bot V1"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Ejecutar a mano": {
+      "main": [
+        [
+          {
+            "node": "Suscribir cuenta Akar Automotores a la app",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Suscribir cuenta Akar Automotores a la app": {
+      "main": [
+        [
+          {
+            "node": "Ver apps suscriptas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  }
+}

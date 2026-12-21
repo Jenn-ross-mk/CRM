@@ -1,0 +1,147 @@
+{
+  "name": "V1 · 04. registrar_leads",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "lead_id",
+              "type": "number"
+            },
+            {
+              "name": "nombre"
+            },
+            {
+              "name": "localidad"
+            },
+            {
+              "name": "tipo"
+            },
+            {
+              "name": "sector"
+            },
+            {
+              "name": "vehiculo_interes"
+            },
+            {
+              "name": "marca"
+            },
+            {
+              "name": "modelo_anio"
+            },
+            {
+              "name": "forma_pago"
+            },
+            {
+              "name": "entrega_usado"
+            },
+            {
+              "name": "pregunto_precio"
+            },
+            {
+              "name": "resumen"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "6d5785dc-5660-4a85-99cf-141fbdeb68a7",
+      "name": "Gatillo"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Datos que mandó el bot: cada uno en su campo del Gatillo (vacío si el cliente no lo dio)\nconst g = $('Gatillo').first().json;\nconst d = g;\n\n// Ayudas para limpiar los valores\nconst limpio = (v) => String(v ?? '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().trim().replace(/\\s+/g, '_');\nconst texto = (v) => (v === null || v === undefined || typeof v === 'object') ? '' : String(v).trim();\nconst elegir = (v, opciones) => opciones[limpio(v)] || '';\nconst siNo = (v) => {\n  if (typeof v === 'boolean') return v;\n  const t = limpio(v);\n  if (['si', 'true', '1'].includes(t)) return true;\n  if (['no', 'false', '0'].includes(t)) return false;\n  return null;\n};\n\n// Valores permitidos por el CRM\nconst ficha = {\n  nombre_cliente: texto(d.nombre),\n  localidad: texto(d.localidad),\n  tipo: elegir(d.tipo, { '0km': '0km', '0_km': '0km', nuevo: '0km', usado: 'usado', usados: 'usado', promocion: 'promocion' }),\n  sector: elegir(d.sector, {\n    convencional: 'convencional', venta_convencional: 'convencional',\n    plan_ahorro: 'plan_ahorro', plan_de_ahorro: 'plan_ahorro', plan: 'plan_ahorro',\n    usados: 'usados', usado: 'usados', postventa: 'postventa', service: 'postventa', repuestos: 'repuestos',\n  }),\n  vehiculo_interes: texto(d.vehiculo_interes),\n  marca: texto(d.marca),\n  modelo_anio: texto(d.modelo_anio),\n  forma_pago: elegir(d.forma_pago, {\n    financiacion: 'financiacion', convencional: 'financiacion', venta_convencional: 'financiacion', tasa_0: 'financiacion',\n    plan_ahorro: 'plan_ahorro', plan_de_ahorro: 'plan_ahorro', plan: 'plan_ahorro',\n    contado: 'contado', efectivo: 'contado',\n  }),\n  entrega_vehiculo: siNo(d.entrega_usado),\n  contexto_conversacion: texto(d.resumen),\n  strike: siNo(d.pregunto_precio) === true ? '1' : '',\n};\n\n// Solo se mandan los datos que vinieron\nconst datos = Object.fromEntries(Object.entries(ficha).filter(([, v]) => v !== '' && v !== null));\nreturn [{ json: { lead_id: g.lead_id, datos: JSON.stringify(datos) } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "1d2ea441-0c69-4099-b6d3-69423760b365",
+      "name": "preparar_datos"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select bot_actualizar_ficha($1::bigint, $2::jsonb) as lead;",
+        "options": {
+          "queryReplacement": "={{ [ $json.lead_id, $json.datos ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        448,
+        0
+      ],
+      "id": "27412adb-d33a-4bc9-9747-a83aa3943473",
+      "name": "actualizar_ficha",
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "postgres": {
+          "name": "V1 · CRM prueba"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Resultado de guardar la ficha en el CRM\nconst r = $input.first().json;\nif (r.error || !r.lead) {\n  return [{ json: { ficha_ok: false, instruccion: 'No se pudo guardar la ficha. Seguí la conversación normalmente, sin mencionarlo al cliente.' } }];\n}\nreturn [{ json: { ficha_ok: true, instruccion: 'Ficha guardada. Seguí la conversación normalmente, sin mencionarlo al cliente.' } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "149f710b-151f-4953-96cf-19fb79010b84",
+      "name": "armar_respuesta"
+    }
+  ],
+  "connections": {
+    "Gatillo": {
+      "main": [
+        [
+          {
+            "node": "preparar_datos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "preparar_datos": {
+      "main": [
+        [
+          {
+            "node": "actualizar_ficha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "actualizar_ficha": {
+      "main": [
+        [
+          {
+            "node": "armar_respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  }
+}
