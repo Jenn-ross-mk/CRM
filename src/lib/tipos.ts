@@ -151,7 +151,7 @@ export interface Nota {
 export interface Notificacion {
   id: number;
   lead_id: number | null;
-  tipo: 'lead_asignado' | 'lead_no_atendido';
+  tipo: 'lead_asignado' | 'lead_no_atendido' | 'cliente_escribio';
   mensaje: string;
   leida: boolean;
   creado_en: string;

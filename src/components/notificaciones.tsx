@@ -44,7 +44,15 @@ export function Notificaciones({ usuarioId, iniciales, rutaChat }: {
           (cambio) => {
             const n = cambio.new as Notificacion;
             setRecibidas((previas) => [n, ...previas]);
-            setEmergente(n);
+            // "Te escribió" de la conversación que está abierta en pantalla: ya la está viendo, no hace falta avisar.
+            const viendoEseChat = n.tipo === 'cliente_escribio' && document.visibilityState === 'visible'
+              && new URLSearchParams(window.location.search).get('lead') === String(n.lead_id);
+            if (viendoEseChat) {
+              setLeidas((previas) => new Set([...previas, n.id]));
+              marcarNotificacionesLeidas([n.id]);
+            } else {
+              setEmergente(n);
+            }
           })
         .subscribe();
     });
