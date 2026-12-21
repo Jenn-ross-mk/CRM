@@ -28,7 +28,7 @@ export async function cargarBandeja(modo: 'vendedor' | 'gestion', sesion: Sesion
 
   let seleccionado = detallePedido;
   if (!leadPedido) {
-    const primero = leads.find((l) => pasaEtiqueta(l, etiquetaId) && pasaFiltro(l, filtro, yo.id))?.id;
+    const primero = leads.find((l) => pasaEtiqueta(l, etiquetaId) && pasaFiltro(l, filtro, yo.id, Date.now()))?.id;
     if (primero) seleccionado = await detalleLead(primero);
   }
 

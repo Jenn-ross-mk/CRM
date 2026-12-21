@@ -1027,3 +1027,15 @@ button,input,select,textarea{font-family:inherit;}
 .plantilla-cuerpo{margin:8px 0 10px;font-size:12.5px;line-height:1.45;color:#374151;background:#F7F8FA;border-radius:8px;padding:9px 11px;}
 .plantilla-acciones{display:flex;justify-content:flex-end;align-items:center;gap:12px;}
 @media (max-width: 900px){ .conv-plantilla-aviso{margin:8px 12px 0;flex-wrap:wrap;} }
+
+/* Pestaña "Desatendidos": el número en rojo cuando hay alguno, y cuánto hace que el cliente espera. */
+.inbox-tab-alerta:not(.active){color:#E00000;}
+.inbox-tab-alerta:not(.active) .detail-tab-badge{background:#E00000;color:#FFFFFF;}
+.chat-desatendido{font-size:9.5px;font-weight:700;color:#FFFFFF;background:#E00000;border-radius:4px;padding:1px 6px;}
+.inbox-desatendidas{display:flex;align-items:center;gap:7px;width:100%;padding:8px 12px;border:0;border-bottom:1px solid var(--silver-light);background:#FFFFFF;font:inherit;font-size:12.5px;font-weight:600;color:var(--slate);cursor:pointer;text-align:left;}
+.inbox-desatendidas:hover{background:#F7F8FA;}
+.inbox-desatendidas.active{background:#FFF1F1;color:#E00000;font-weight:700;}
+.inbox-desatendidas-punto{width:8px;height:8px;border-radius:50%;background:var(--silver);flex:none;}
+.inbox-desatendidas-punto.alerta{background:#E00000;}
+.inbox-desatendidas .detail-tab-badge{margin-left:-2px;}
+.inbox-desatendidas-volver{margin-left:auto;font-size:11.5px;font-weight:600;color:var(--navy-800);}
