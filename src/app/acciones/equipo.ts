@@ -66,12 +66,17 @@ export async function guardarUsuario(id: number | null, fd: FormData): Promise<R
   if (id) {
     const { data: actual } = await admin.from('usuarios').select('auth_id, email').eq('id', id).single<{ auth_id: string | null; email: string }>();
     if (!actual) return error('No se encontró el usuario.');
-    if (actual.auth_id && actual.email !== email) {
-      const { error: e1 } = await admin.auth.admin.updateUserById(actual.auth_id, { email, email_confirm: true });
-      if (e1) return error(e1);
-    }
+    // Primero la ficha (la base controla que el email no se repita) y después el email para entrar: si el login no
+    // acepta el email nuevo, la ficha vuelve al anterior. Así los dos quedan siempre iguales.
     const { error: e2 } = await admin.from('usuarios').update(datos).eq('id', id);
     if (e2) return error(e2.code === '23505' ? 'Ya existe un usuario con ese email.' : e2);
+    if (actual.auth_id && actual.email !== email) {
+      const { error: e1 } = await admin.auth.admin.updateUserById(actual.auth_id, { email, email_confirm: true });
+      if (e1) {
+        await admin.from('usuarios').update({ email: actual.email }).eq('id', id);
+        return error(e1.message.includes('already') ? 'Ya existe una cuenta de login con ese email. El email no se cambió.' : `El email no se cambió: ${e1.message}`);
+      }
+    }
     // Contraseña nueva para un usuario que ya tiene acceso (no depende del email de recuperación).
     if (actual.auth_id && password) {
       const { error: e3 } = await admin.auth.admin.updateUserById(actual.auth_id, { password });
