@@ -1022,7 +1022,7 @@ button,input,select,textarea{font-family:inherit;}
 .composer-plantillas svg{width:15px;height:15px;}
 .composer-plantillas.active,.composer-plantillas:hover{background:var(--navy-800);color:#FFFFFF;}
 .composer-caja .send-btn-bloqueado{opacity:.4;cursor:not-allowed;}
-.plantilla-panel{position:absolute;left:8px;bottom:46px;width:min(420px,calc(100% - 16px));background:#FFFFFF;border:1px solid #D1D5DB;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.15);padding:12px 14px;z-index:20;}
+.plantilla-panel{position:absolute;left:8px;bottom:46px;width:min(440px,calc(100% - 16px));max-height:min(560px,70vh);overflow-y:auto;background:#FFFFFF;border:1px solid #D1D5DB;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.15);padding:12px 14px;z-index:20;}
 .plantilla-titulo{margin:0;font-size:12px;font-weight:700;color:var(--navy-800);}
 .plantilla-cuerpo{margin:8px 0 10px;font-size:12.5px;line-height:1.45;color:#374151;background:#F7F8FA;border-radius:8px;padding:9px 11px;}
 .plantilla-acciones{display:flex;justify-content:flex-end;align-items:center;gap:12px;}
@@ -1039,3 +1039,17 @@ button,input,select,textarea{font-family:inherit;}
 .inbox-desatendidas-punto.alerta{background:#E00000;}
 .inbox-desatendidas .detail-tab-badge{margin-left:-2px;}
 .inbox-desatendidas-volver{margin-left:auto;font-size:11.5px;font-weight:600;color:var(--navy-800);}
+.plantilla-tabs{display:flex;gap:6px;margin-bottom:6px;}
+.plantilla-tab{border:none;background:transparent;font:inherit;font-size:12px;font-weight:600;color:var(--slate);padding:5px 11px;border-radius:999px;cursor:pointer;}
+.plantilla-tab.active{background:var(--navy-800);color:#FFFFFF;font-weight:700;}
+.plantilla-etiqueta{display:block;margin:9px 0 4px;font-size:10.5px;font-weight:700;color:var(--slate);text-transform:uppercase;letter-spacing:.03em;}
+.plantilla-campo{width:100%;box-sizing:border-box;border:1px solid #D1D5DB;border-radius:7px;padding:7px 9px;font:inherit;font-size:12.5px;color:#111827;background:#FFFFFF;}
+.plantilla-campo:focus{outline:none;border-color:var(--navy-800);}
+.plantilla-campo-mensaje{resize:vertical;min-height:58px;line-height:1.4;}
+.plantilla-agregar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-size:11px;color:var(--slate);}
+.plantilla-chip{border:1px dashed #9CA3AF;background:#FFFFFF;border-radius:6px;padding:2px 7px;font:inherit;font-size:11px;color:#374151;cursor:pointer;}
+.plantilla-chip:hover{border-color:var(--navy-800);color:var(--navy-800);}
+.plantilla-cuenta{margin-left:auto;font-size:10.5px;color:#9CA3AF;}
+.plantilla-cuenta.excedido{color:#E00000;font-weight:700;}
+.plantilla-variable{background:#FFF4DB;font-weight:600;border-radius:3px;padding:0 2px;word-break:break-word;}
+.plantilla-nota{margin:-4px 0 10px;font-size:10.5px;color:#9CA3AF;}

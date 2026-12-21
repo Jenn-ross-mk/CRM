@@ -2,7 +2,7 @@
 
 import { refresh } from 'next/cache';
 import { contexto, error, ok, texto } from '@/lib/acciones';
-import { CANALES_MANUALES, COLORES_ETIQUETA, ETIQUETA_CANAL, FORMAS_PAGO, MOTIVOS_CIERRE, PLANTILLA_SEGUIMIENTO, SECTORES_VENTA, WEBHOOK_ENVIO_N8N, dentroDeVentanaWhatsapp, etiquetaMotivoCierre, tipoAdjunto } from '@/lib/constantes';
+import { CANALES_MANUALES, COLORES_ETIQUETA, ETIQUETA_CANAL, FORMAS_PAGO, MOTIVOS_CIERRE, PLANTILLA_LIBRE, PLANTILLA_SEGUIMIENTO, SECTORES_VENTA, WEBHOOK_ENVIO_N8N, dentroDeVentanaWhatsapp, etiquetaMotivoCierre, limpiarVariable, tipoAdjunto } from '@/lib/constantes';
 import { crearClienteAdmin } from '@/lib/supabase/server';
 import type { Canal, EtapaPipeline, Lead, MotivoCierre, Prioridad, Resultado, Sector } from '@/lib/tipos';
 
@@ -17,7 +17,7 @@ async function etapasDelSector(supabase: Supabase, sector: Sector | null): Promi
 type DatosEnvio = { canal: Canal; telefono: string | null; ultima_interaccion: string | null; sector: Sector | null; etapa_id: number | null; estado: Lead['estado'] };
 
 /** Guarda un mensaje del vendedor como pendiente y le avisa a n8n para que lo mande a WhatsApp en el momento. */
-async function guardarYEnviar(supabase: Supabase, usuarioId: number, leadId: number, datos: DatosEnvio, tipo: 'texto' | 'plantilla' | 'imagen' | 'documento', contenido: string | null, mediaUrl: string | null = null): Promise<Resultado> {
+async function guardarYEnviar(supabase: Supabase, usuarioId: number, leadId: number, datos: DatosEnvio, tipo: 'texto' | 'plantilla' | 'imagen' | 'documento', contenido: string | null, mediaUrl: string | null = null, plantilla: { nombre: string; variables: string[] } | null = null): Promise<Resultado> {
   // La base también lo controla: a un chat cerrado no se le escribe hasta reabrirlo.
   if (datos.estado === 'cerrado') return error('El chat está cerrado. Reabrilo para volver a escribirle al cliente.');
   const { data: mensaje, error: e } = await supabase.from('mensajes').insert({
@@ -28,6 +28,8 @@ async function guardarYEnviar(supabase: Supabase, usuarioId: number, leadId: num
     tipo,
     contenido,
     media_url: mediaUrl,
+    plantilla: plantilla?.nombre ?? null,
+    plantilla_variables: plantilla?.variables ?? null,
     estado_envio: 'pendiente',
   }).select('id').single<{ id: number }>();
   if (e || !mensaje) return error(e ?? 'No se pudo guardar el mensaje.');
@@ -98,6 +100,27 @@ export async function usarPlantilla(leadId: number): Promise<Resultado> {
   if (!datos) return error('No se encontró el lead.');
   if (!datos.telefono) return error('Este cliente no tiene un celular cargado. Agregalo en sus datos para poder mandarle la plantilla.');
   const r = await guardarYEnviar(supabase, usuario.id, leadId, datos, 'plantilla', PLANTILLA_SEGUIMIENTO);
+  return r.ok ? ok('Plantilla enviada.') : r;
+}
+
+/**
+ * Plantilla "Mensaje libre" aprobada en Meta: el nombre del cliente y el mensaje del vendedor van como variables.
+ * Igual que la de seguimiento, se puede mandar en cualquier momento a un cliente con celular.
+ */
+export async function usarPlantillaLibre(leadId: number, nombre: string, mensaje: string): Promise<Resultado> {
+  const n = limpiarVariable(nombre);
+  const m = limpiarVariable(mensaje);
+  if (!n) return error('Escribí el nombre del cliente.');
+  if (!m) return error('Escribí el mensaje.');
+  if (n.length > PLANTILLA_LIBRE.maxNombre) return error(`El nombre puede tener hasta ${PLANTILLA_LIBRE.maxNombre} letras.`);
+  if (m.length > PLANTILLA_LIBRE.maxMensaje) return error(`El mensaje puede tener hasta ${PLANTILLA_LIBRE.maxMensaje} letras.`);
+  const { supabase, usuario } = await contexto();
+  const datos = await datosEnvio(supabase, leadId);
+  if (!datos) return error('No se encontró el lead.');
+  if (!datos.telefono) return error('Este cliente no tiene un celular cargado. Agregalo en sus datos para poder mandarle la plantilla.');
+  // El texto que se ve en el chat lo vuelve a armar la base con las mismas variables (Parte 26).
+  const r = await guardarYEnviar(supabase, usuario.id, leadId, datos, 'plantilla', PLANTILLA_LIBRE.texto(n, m), null,
+    { nombre: PLANTILLA_LIBRE.nombreMeta, variables: [n, m] });
   return r.ok ? ok('Plantilla enviada.') : r;
 }
 
