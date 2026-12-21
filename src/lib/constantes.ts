@@ -112,6 +112,19 @@ export const TEXTO_EMBUDO = ['#0A0A0A', '#0A0A0A', '#fff', '#fff', '#fff', '#fff
 export const PLANTILLA_SEGUIMIENTO =
   'Hola, ¿cómo estás? Te escribimos de Akar Automotores por la consulta que nos hiciste. Si querés, te armamos una cotización actualizada o coordinamos un test drive sin compromiso. ¿Te sirve que lo veamos?';
 
+/**
+ * Plantilla "Mensaje libre" ("mensaje_libre" en Meta): saludo y cierre fijos, y en el medio lo que escribe el vendedor.
+ * Tiene que ser idéntica a la aprobada en Meta. La base arma el mismo texto al guardarla (Parte 26).
+ */
+export const PLANTILLA_LIBRE = {
+  nombreMeta: 'mensaje_libre',
+  maxNombre: 60,
+  maxMensaje: 800,
+  texto: (nombre: string, mensaje: string) => `Hola ${nombre}, ¿cómo estás?\n\n${mensaje}\n\nCualquier duda, escribime por acá y lo vemos.`,
+};
+/** WhatsApp no acepta en una variable de plantilla saltos de línea, tabulaciones ni varios espacios seguidos. */
+export const limpiarVariable = (v: string) => v.replace(/\s+/g, ' ').trim();
+
 /** WhatsApp deja mandar texto libre solo dentro de las 24 horas del último mensaje del cliente. */
 export const VENTANA_WHATSAPP_MS = 24 * 60 * 60 * 1000;
 export const dentroDeVentanaWhatsapp = (ultimaInteraccion: string | null) =>

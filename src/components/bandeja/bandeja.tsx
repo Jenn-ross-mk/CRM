@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from 'react';
-import { agregarNota, enviarArchivo, enviarMensaje, marcarLeido, reabrirLead, usarPlantilla } from '@/app/acciones/leads';
-import { ADJUNTOS, ETIQUETA_CANAL, colorEtiqueta, ETIQUETA_ESTADO_LEAD, dentroDeVentanaWhatsapp, etiquetaMotivoCierre, etiquetaSector, PLANTILLA_SEGUIMIENTO, tipoAdjunto } from '@/lib/constantes';
+import { agregarNota, enviarArchivo, enviarMensaje, marcarLeido, reabrirLead, usarPlantilla, usarPlantillaLibre } from '@/app/acciones/leads';
+import { ADJUNTOS, ETIQUETA_CANAL, colorEtiqueta, ETIQUETA_ESTADO_LEAD, dentroDeVentanaWhatsapp, etiquetaMotivoCierre, etiquetaSector, limpiarVariable, PLANTILLA_LIBRE, PLANTILLA_SEGUIMIENTO, tipoAdjunto } from '@/lib/constantes';
 import type { DetalleLead } from '@/lib/datos';
 import { fechaCorta, horaBandeja, horaLocal } from '@/lib/fechas';
 import { crearClienteNavegador } from '@/lib/supabase/client';
@@ -424,7 +424,14 @@ function Conversacion({ detalle, modo, yo, porId, sucursal, onVolver, onInfo, on
         <div className="composer-barra">
           {verPlantilla && !modoNota && !cerrado && (
             <VistaPlantilla pendiente={plantilla.pendiente} onCancelar={() => setVerPlantilla(false)}
-              onEnviar={() => plantilla.ejecutar(() => usarPlantilla(lead.id), (r) => r.ok && setVerPlantilla(false))} />
+              nombreCliente={primerNombre(lead.nombre_cliente ?? lead.nombre)}
+              agregables={[
+                { titulo: 'Vehículo de interés', valor: lead.vehiculo_interes },
+                { titulo: 'Mi nombre', valor: yo.nombre },
+                { titulo: 'Sucursal', valor: sucursal === '—' ? null : sucursal },
+              ]}
+              onEnviar={() => plantilla.ejecutar(() => usarPlantilla(lead.id), (r) => r.ok && setVerPlantilla(false))}
+              onEnviarLibre={(nombre, mensaje) => plantilla.ejecutar(() => usarPlantillaLibre(lead.id, nombre, mensaje), (r) => r.ok && setVerPlantilla(false))} />
           )}
           {!(sinEscribir && !modoNota) && <SelectorEmoji onElegir={ponerEmoji} />}
           {!modoNota && !sinEscribir && (
@@ -454,8 +461,21 @@ function Conversacion({ detalle, modo, yo, porId, sucursal, onVolver, onInfo, on
   );
 }
 
-/** Vista previa de la plantilla de seguimiento (el texto que le llega al cliente) antes de mandarla. */
-function VistaPlantilla({ pendiente, onCancelar, onEnviar }: { pendiente: boolean; onCancelar: () => void; onEnviar: () => void }) {
+/** Primer nombre para saludar ("Juan Pérez" → "Juan"). Si es un número de teléfono, queda vacío para escribirlo. */
+const primerNombre = (nombre: string | null) => {
+  const n = (nombre ?? '').trim();
+  return !n || /^[+\d\s()-]+$/.test(n) ? '' : n.split(/\s+/)[0];
+};
+
+/**
+ * Plantillas aprobadas en Meta (las únicas que WhatsApp deja mandar pasadas 24 horas del último mensaje del cliente):
+ * la de seguimiento, con texto fijo, y "Mensaje libre", con el nombre del cliente y el mensaje que escribe el vendedor.
+ * Siempre se muestra exactamente el texto que le llega al cliente antes de mandarlo.
+ */
+function VistaPlantilla({ pendiente, nombreCliente, agregables, onCancelar, onEnviar, onEnviarLibre }: {
+  pendiente: boolean; nombreCliente: string; agregables: { titulo: string; valor: string | null }[];
+  onCancelar: () => void; onEnviar: () => void; onEnviarLibre: (nombre: string, mensaje: string) => void;
+}) {
   const cancelar = useRef(onCancelar);
   useEffect(() => { cancelar.current = onCancelar; });
   useEffect(() => {
@@ -463,13 +483,61 @@ function VistaPlantilla({ pendiente, onCancelar, onEnviar }: { pendiente: boolea
     document.addEventListener('keydown', escape);
     return () => document.removeEventListener('keydown', escape);
   }, []);
+  const [libre, setLibre] = useState(false);
+  const [nombre, setNombre] = useState(nombreCliente);
+  const [mensaje, setMensaje] = useState('');
+  const campoMensaje = useRef<HTMLTextAreaElement>(null);
+  const n = limpiarVariable(nombre);
+  const m = limpiarVariable(mensaje);
+  const listo = !!n && !!m && m.length <= PLANTILLA_LIBRE.maxMensaje;
+  // Agrega un dato del lead donde está el cursor del mensaje.
+  const agregar = (valor: string) => {
+    const t = campoMensaje.current;
+    const desde = t?.selectionStart ?? mensaje.length;
+    const hasta = t?.selectionEnd ?? mensaje.length;
+    const antes = mensaje.slice(0, desde);
+    const separador = antes && !antes.endsWith(' ') ? ' ' : '';
+    const nuevo = antes + separador + valor + mensaje.slice(hasta);
+    setMensaje(nuevo);
+    const cursor = (antes + separador + valor).length;
+    requestAnimationFrame(() => { t?.focus(); t?.setSelectionRange(cursor, cursor); });
+  };
   return (
-    <div className="plantilla-panel" role="dialog" aria-label="Plantilla de seguimiento">
-      <p className="plantilla-titulo">Plantilla de seguimiento</p>
-      <p className="plantilla-cuerpo">{PLANTILLA_SEGUIMIENTO}</p>
+    <div className="plantilla-panel" role="dialog" aria-label="Plantillas">
+      <div className="plantilla-tabs" role="tablist">
+        <button type="button" role="tab" aria-selected={!libre} className={`plantilla-tab${libre ? '' : ' active'}`} onClick={() => setLibre(false)}>Seguimiento</button>
+        <button type="button" role="tab" aria-selected={libre} className={`plantilla-tab${libre ? ' active' : ''}`} onClick={() => setLibre(true)}>Mensaje libre</button>
+      </div>
+      {libre ? (
+        <>
+          <label className="plantilla-etiqueta" htmlFor="plantilla-nombre">Nombre del cliente</label>
+          <input id="plantilla-nombre" className="plantilla-campo" value={nombre} maxLength={PLANTILLA_LIBRE.maxNombre}
+            onChange={(e) => setNombre(e.target.value)} placeholder="Ej.: Juan" />
+          <label className="plantilla-etiqueta" htmlFor="plantilla-mensaje">Mensaje</label>
+          <textarea id="plantilla-mensaje" ref={campoMensaje} className="plantilla-campo plantilla-campo-mensaje" rows={3} value={mensaje}
+            onChange={(e) => setMensaje(e.target.value)} placeholder="Escribí el mensaje para el cliente." />
+          <div className="plantilla-agregar">
+            <span>Agregar:</span>
+            {agregables.filter((a) => a.valor).map((a) => (
+              <button key={a.titulo} type="button" className="plantilla-chip" title={a.valor ?? ''} onClick={() => agregar(a.valor!)}>+ {a.titulo}</button>
+            ))}
+            <span className={`plantilla-cuenta${m.length > PLANTILLA_LIBRE.maxMensaje ? ' excedido' : ''}`}>{m.length} / {PLANTILLA_LIBRE.maxMensaje}</span>
+          </div>
+          <p className="plantilla-etiqueta">Así le llega</p>
+          <p className="plantilla-cuerpo">
+            Hola <b className="plantilla-variable">{n || 'nombre'}</b>, ¿cómo estás?<br /><br />
+            <b className="plantilla-variable">{m || 'mensaje'}</b><br /><br />
+            Cualquier duda, escribime por acá y lo vemos.
+          </p>
+          <p className="plantilla-nota">WhatsApp lo manda en un solo párrafo: los saltos de línea se reemplazan por espacios.</p>
+        </>
+      ) : (
+        <p className="plantilla-cuerpo">{PLANTILLA_SEGUIMIENTO}</p>
+      )}
       <div className="plantilla-acciones">
         <button type="button" className="btn-link" onClick={onCancelar}>Cancelar</button>
-        <button type="button" className="send-btn" disabled={pendiente} onClick={onEnviar}>{pendiente ? 'Enviando…' : 'Enviar plantilla'}</button>
+        <button type="button" className="send-btn" disabled={pendiente || (libre && !listo)}
+          onClick={() => (libre ? onEnviarLibre(n, m) : onEnviar())}>{pendiente ? 'Enviando…' : 'Enviar plantilla'}</button>
       </div>
     </div>
   );
