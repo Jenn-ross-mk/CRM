@@ -1,5 +1,5 @@
 -- =====================================================================
--- Parte 26: plantilla "Mensaje libre" (mensaje_libre_ar)
+-- Parte 26: plantilla "Mensaje libre" (mensaje_libre)
 -- ---------------------------------------------------------------------
 -- WhatsApp, pasadas 24 horas del último mensaje del cliente, solo deja escribirle con una plantilla aprobada
 -- en Meta. Además de la de seguimiento (seguimiento_akar, sin variables) se agrega una con dos variables:
@@ -26,7 +26,7 @@ alter table public.mensajes add column if not exists plantilla_variables text[];
 alter table public.mensajes drop constraint if exists mensajes_plantilla_check;
 alter table public.mensajes add constraint mensajes_plantilla_check check (
   (plantilla is null and plantilla_variables is null)
-  or (tipo = 'plantilla' and plantilla = 'mensaje_libre_ar')
+  or (tipo = 'plantilla' and plantilla = 'mensaje_libre')
 );
 
 -- ---------- 2. Texto armado por la base ----------
@@ -38,7 +38,7 @@ declare
   v_nombre text;
   v_mensaje text;
 begin
-  if new.plantilla is distinct from 'mensaje_libre_ar' then
+  if new.plantilla is distinct from 'mensaje_libre' then
     return new;
   end if;
   if coalesce(array_length(new.plantilla_variables, 1), 0) <> 2 then

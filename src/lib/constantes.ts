@@ -113,11 +113,11 @@ export const PLANTILLA_SEGUIMIENTO =
   'Hola, ¿cómo estás? Te escribimos de Akar Automotores por la consulta que nos hiciste. Si querés, te armamos una cotización actualizada o coordinamos un test drive sin compromiso. ¿Te sirve que lo veamos?';
 
 /**
- * Plantilla "Mensaje libre" ("mensaje_libre_ar" en Meta): saludo y cierre fijos, y en el medio lo que escribe el vendedor.
+ * Plantilla "Mensaje libre" ("mensaje_libre" en Meta): saludo y cierre fijos, y en el medio lo que escribe el vendedor.
  * Tiene que ser idéntica a la aprobada en Meta. La base arma el mismo texto al guardarla (Parte 26).
  */
 export const PLANTILLA_LIBRE = {
-  nombreMeta: 'mensaje_libre_ar',
+  nombreMeta: 'mensaje_libre',
   maxNombre: 60,
   maxMensaje: 800,
   texto: (nombre: string, mensaje: string) => `Hola ${nombre}, ¿cómo estás?\n\n${mensaje}\n\nCualquier duda, escribime por acá y lo vemos.`,
