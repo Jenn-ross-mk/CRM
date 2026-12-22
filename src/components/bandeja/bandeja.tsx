@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import { agregarNota, enviarArchivo, enviarMensaje, marcarLeido, reabrirLead, usarPlantilla, usarPlantillaLibre } from '@/app/acciones/leads';
-import { ADJUNTOS, ETIQUETA_CANAL, colorEtiqueta, ETIQUETA_ESTADO_LEAD, dentroDeVentanaWhatsapp, etiquetaMotivoCierre, etiquetaSector, limpiarVariable, PLANTILLA_LIBRE, PLANTILLA_SEGUIMIENTO, tipoAdjunto } from '@/lib/constantes';
+import { ADJUNTOS, ETIQUETA_CANAL, colorEtiqueta, ETIQUETA_ESTADO_LEAD, dentroDeVentanaWhatsapp, etiquetaMotivoCierre, etiquetaSector, limpiarVariable, PLANTILLA_LIBRE, PLANTILLA_SEGUIMIENTO, tipoAdjunto, URL_COTIZADOR } from '@/lib/constantes';
 import type { DetalleLead } from '@/lib/datos';
 import { fechaCorta, horaBandeja, horaLocal } from '@/lib/fechas';
 import { crearClienteNavegador } from '@/lib/supabase/client';
@@ -343,6 +343,7 @@ function Conversacion({ detalle, modo, yo, porId, sucursal, onVolver, onInfo, on
           <span className={`pill ${lead.prioridad === 'alta' ? 'pill-navy' : lead.prioridad === 'media' ? 'pill-charcoal' : 'pill-outline'}`}>{prioridad}</span>
           <span className="pill pill-outline">{etiquetaSector(lead.sector)}</span>
           {modo === 'gestion' && <span className="pill pill-outline">{ETIQUETA_ESTADO_LEAD[lead.estado] ?? lead.estado}</span>}
+          <a className="conv-cotizador" href={URL_COTIZADOR} target="_blank" rel="noopener noreferrer">{Iconos.externo}Cotizador</a>
           {!cerrado && !cerrando && <button className="conv-cerrar" onClick={() => setCerrando(true)}>Cerrar chat</button>}
         </div>
         <div className="conv-sub">
