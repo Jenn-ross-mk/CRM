@@ -5,7 +5,7 @@ import { crearClienteServidor } from './supabase/server';
 import { TRAMOS_SEGUIMIENTO, ordenEtapa, ordenFinal } from './constantes';
 import { diasDesde, fechaLocal, fechaMasDias, instanteLocal, msHaceDias } from './fechas';
 import { COLUMNAS_LEAD_PANEL, type Agenda, type LeadPanel } from './panel';
-import type { Alerta, EntradaHistorial, EtapaPipeline, Etiqueta, Horario, LeadBandeja, LeadEnLista, Mensaje, Miembro, Nota, Notificacion, Reagendamiento, Sucursal, TestDriveOcupado, Turno, Usuario, Venta } from './tipos';
+import type { Alerta, EntradaHistorial, EtapaPipeline, Etiqueta, Horario, HorarioSector, LeadBandeja, LeadEnLista, Mensaje, Miembro, Nota, Notificacion, Reagendamiento, Sucursal, TestDriveOcupado, Turno, Usuario, Venta } from './tipos';
 
 export interface DetalleLead {
   lead: LeadBandeja;
@@ -37,6 +37,13 @@ export async function listarSucursales(): Promise<Sucursal[]> {
   return (data ?? []) as Sucursal[];
 }
 
+/** Horario de atención de cada sector en cada sucursal (para contar los minutos de un chat desatendido). */
+export async function listarHorariosSector(): Promise<HorarioSector[]> {
+  const supabase = await crearClienteServidor();
+  const { data } = await supabase.from('horarios_sector').select('sucursal_id, sector, dia, desde, hasta').order('id');
+  return (data ?? []) as HorarioSector[];
+}
+
 export async function listarModelos(): Promise<string[]> {
   const supabase = await crearClienteServidor();
   const { data } = await supabase.from('modelos').select('nombre').eq('activo', true).order('nombre');
@@ -56,7 +63,7 @@ export async function listarEtiquetas(): Promise<Etiqueta[]> {
 }
 
 /** Columnas que usa la lista de conversaciones (no hace falta traer el lead entero de cada una). */
-const COLUMNAS_LEAD_LISTA = 'id, nombre, canal, prioridad, vendedor_id, modo, leido, ultimo_mensaje_en, ultimo_texto, ultimo_tipo, ultimo_autor_tipo, ultimo_autor_usuario_id';
+const COLUMNAS_LEAD_LISTA = 'id, nombre, canal, prioridad, vendedor_id, modo, leido, ultimo_mensaje_en, ultimo_texto, ultimo_tipo, ultimo_autor_tipo, ultimo_autor_usuario_id, sucursal_id, sector';
 
 /** Todas las conversaciones abiertas visibles para el usuario (RLS), con filtros opcionales. Sin tope: ninguna queda afuera. */
 export async function listarBandeja(filtros: { vendedorId?: number | null; q?: string }): Promise<LeadEnLista[]> {

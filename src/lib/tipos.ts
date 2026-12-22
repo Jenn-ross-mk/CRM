@@ -122,7 +122,7 @@ export interface LeadBandeja extends Lead {
 }
 
 /** Lead de la lista de la bandeja, con los ids de sus etiquetas (para mostrarlas y filtrar). */
-export interface LeadEnLista extends Pick<LeadBandeja, 'id' | 'nombre' | 'canal' | 'prioridad' | 'vendedor_id' | 'modo' | 'leido' | 'ultimo_mensaje_en' | 'ultimo_texto' | 'ultimo_tipo' | 'ultimo_autor_tipo' | 'ultimo_autor_usuario_id'> {
+export interface LeadEnLista extends Pick<LeadBandeja, 'id' | 'nombre' | 'canal' | 'prioridad' | 'vendedor_id' | 'modo' | 'leido' | 'ultimo_mensaje_en' | 'ultimo_texto' | 'ultimo_tipo' | 'ultimo_autor_tipo' | 'ultimo_autor_usuario_id' | 'sucursal_id' | 'sector'> {
   etiqueta_ids: number[];
 }
 
@@ -147,11 +147,20 @@ export interface Nota {
   creado_en: string;
 }
 
+/** Horario de atención de un sector en una sucursal (dia: 1 = lunes … 7 = domingo; horas 'HH:MM:SS'). */
+export interface HorarioSector {
+  sucursal_id: number;
+  sector: string;
+  dia: number;
+  desde: string;
+  hasta: string;
+}
+
 /** Aviso del CRM para un usuario (lead asignado, lead no atendido). Llega al momento por Supabase Realtime. */
 export interface Notificacion {
   id: number;
   lead_id: number | null;
-  tipo: 'lead_asignado' | 'lead_no_atendido' | 'cliente_escribio';
+  tipo: 'lead_asignado' | 'lead_no_atendido' | 'cliente_escribio' | 'lead_por_reasignar' | 'lead_reasignado' | 'lead_sin_vendedor';
   mensaje: string;
   leida: boolean;
   creado_en: string;
