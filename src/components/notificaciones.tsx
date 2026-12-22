@@ -9,6 +9,10 @@ import { crearClienteNavegador } from '@/lib/supabase/client';
 import type { Notificacion } from '@/lib/tipos';
 import { Iconos } from './iconos';
 
+/** Avisos que piden actuar ya (se ven en rojo): chat sin atender, por pasarse a otro vendedor o sin vendedor disponible. */
+const esAlerta = (n: Pick<Notificacion, 'tipo'>) =>
+  n.tipo === 'lead_no_atendido' || n.tipo === 'lead_por_reasignar' || n.tipo === 'lead_sin_vendedor';
+
 /**
  * Campana de notificaciones de la barra superior. Las nuevas llegan al momento (Supabase Realtime):
  * suman al número rojo y aparecen unos segundos abajo a la derecha.
@@ -114,7 +118,7 @@ export function Notificaciones({ usuarioId, iniciales, rutaChat }: {
           ) : (
             <div className="notif-lista">
               {lista.map((n) => (
-                <div key={n.id} className={`notif-item${n.leida ? '' : ' sin-leer'}${n.tipo === 'lead_no_atendido' ? ' alerta' : ''}`}>
+                <div key={n.id} className={`notif-item${n.leida ? '' : ' sin-leer'}${esAlerta(n) ? ' alerta' : ''}`}>
                   <span className="notif-punto" aria-hidden />
                   <div className="notif-cuerpo">
                     <span className="notif-texto">{n.mensaje}</span>
@@ -131,7 +135,7 @@ export function Notificaciones({ usuarioId, iniciales, rutaChat }: {
       )}
 
       {emergente && !abierto && (
-        <div className={`notif-emergente${emergente.tipo === 'lead_no_atendido' ? ' alerta' : ''}`} role="status">
+        <div className={`notif-emergente${esAlerta(emergente) ? ' alerta' : ''}`} role="status">
           <span className="notif-emergente-icono">{Iconos.campana}</span>
           <span className="notif-texto">{emergente.mensaje}</span>
           {emergente.lead_id && (

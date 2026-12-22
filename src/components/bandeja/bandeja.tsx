@@ -4,11 +4,11 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import { agregarNota, enviarArchivo, enviarMensaje, marcarLeido, reabrirLead, usarPlantilla, usarPlantillaLibre } from '@/app/acciones/leads';
-import { ADJUNTOS, ETIQUETA_CANAL, colorEtiqueta, ETIQUETA_ESTADO_LEAD, dentroDeVentanaWhatsapp, etiquetaMotivoCierre, etiquetaSector, limpiarVariable, PLANTILLA_LIBRE, PLANTILLA_SEGUIMIENTO, tipoAdjunto } from '@/lib/constantes';
+import { ADJUNTOS, ETIQUETA_CANAL, colorEtiqueta, ETIQUETA_ESTADO_LEAD, dentroDeVentanaWhatsapp, etiquetaMotivoCierre, etiquetaSector, limpiarVariable, PLANTILLA_LIBRE, PLANTILLA_SEGUIMIENTO, tipoAdjunto, URL_COTIZADOR } from '@/lib/constantes';
 import type { DetalleLead } from '@/lib/datos';
 import { fechaCorta, horaBandeja, horaLocal } from '@/lib/fechas';
 import { crearClienteNavegador } from '@/lib/supabase/client';
-import type { EntradaHistorial, EtapaPipeline, Etiqueta, LeadEnLista, Mensaje, Nota, Resultado, Sucursal, Usuario, Miembro } from '@/lib/tipos';
+import type { EntradaHistorial, EtapaPipeline, Etiqueta, HorarioSector, LeadEnLista, Mensaje, Nota, Resultado, Sucursal, Usuario, Miembro } from '@/lib/tipos';
 import { Iconos } from '../iconos';
 import { FormCerrarLead } from '../cerrar-lead';
 import { Avatar, Toast, useAccion } from '../ui';
@@ -27,6 +27,8 @@ export interface PropsBandeja {
   modelos: string[];
   etapas: EtapaPipeline[];
   etiquetas: Etiqueta[];
+  /** Horario de atención de cada sector en cada sucursal (para la pestaña Desatendidos). */
+  horarios: HorarioSector[];
   yo: Usuario;
   misSucursales: number[];
   /** Gestión: selector de vendedor, que se muestra junto al filtro de etiquetas. */
@@ -63,7 +65,7 @@ const leerDetalleOculto = () => {
 };
 
 export function Bandeja(props: PropsBandeja) {
-  const { modo, filtro, seleccionado, usuarios, sucursales, etiquetas, yo } = props;
+  const { modo, filtro, seleccionado, usuarios, sucursales, etiquetas, horarios, yo } = props;
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -83,8 +85,8 @@ export function Bandeja(props: PropsBandeja) {
   const leads = props.leads.filter((l) => pasaEtiqueta(l, etiquetaId));
   const noLeidos = leads.filter((l) => !l.leido).length;
   const ahora = useAhora();
-  const desatendidos = leads.filter((l) => esDesatendido(l, ahora)).length;
-  const lista = leads.filter((l) => pasaFiltro(l, filtro, yo.id, ahora));
+  const desatendidos = leads.filter((l) => esDesatendido(l, ahora, horarios)).length;
+  const lista = leads.filter((l) => pasaFiltro(l, filtro, yo.id, ahora, horarios));
   // La conversación abierta sigue visible en la lista (por ejemplo, en "No leídos" después de leerla).
   if (seleccionado && !lista.some((l) => l.id === seleccionado.lead.id)) {
     const actual = props.leads.find((l) => l.id === seleccionado.lead.id);
@@ -343,6 +345,7 @@ function Conversacion({ detalle, modo, yo, porId, sucursal, onVolver, onInfo, on
           <span className={`pill ${lead.prioridad === 'alta' ? 'pill-navy' : lead.prioridad === 'media' ? 'pill-charcoal' : 'pill-outline'}`}>{prioridad}</span>
           <span className="pill pill-outline">{etiquetaSector(lead.sector)}</span>
           {modo === 'gestion' && <span className="pill pill-outline">{ETIQUETA_ESTADO_LEAD[lead.estado] ?? lead.estado}</span>}
+          <a className="conv-cotizador" href={URL_COTIZADOR} target="_blank" rel="noopener noreferrer">{Iconos.externo}Cotizador</a>
           {!cerrado && !cerrando && <button className="conv-cerrar" onClick={() => setCerrando(true)}>Cerrar chat</button>}
         </div>
         <div className="conv-sub">

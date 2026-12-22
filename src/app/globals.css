@@ -1053,3 +1053,9 @@ button,input,select,textarea{font-family:inherit;}
 .plantilla-cuenta.excedido{color:#E00000;font-weight:700;}
 .plantilla-variable{background:#FFF4DB;font-weight:600;border-radius:3px;padding:0 2px;word-break:break-word;}
 .plantilla-nota{margin:-4px 0 10px;font-size:10.5px;color:#9CA3AF;}
+
+/* Botón Cotizador arriba del chat: abre el cotizador en una pestaña nueva. Queda a la derecha, antes de "Cerrar chat". */
+.conv-cotizador{margin-left:auto;display:inline-flex;align-items:center;gap:5px;border:1px solid var(--navy-800);background:var(--white);color:var(--navy-800);border-radius:999px;font-size:11px;font-weight:700;padding:5px 11px;text-decoration:none;font-family:inherit;white-space:nowrap;}
+.conv-cotizador:hover{background:var(--navy-800);color:var(--white);}
+.conv-cotizador svg{width:12px;height:12px;}
+.conv-cotizador + .conv-cerrar{margin-left:0;}
