@@ -148,6 +148,9 @@ export const tipoAdjunto = (mime: string): 'imagen' | 'documento' | null =>
     : (ADJUNTOS.documento.tipos as readonly string[]).includes(mime) ? 'documento' : null;
 
 /** Webhook de n8n ("V1 · Enviar mensajes del CRM") que manda a WhatsApp los mensajes del vendedor. Solo recibe el id del mensaje. */
+/** Cotizador de Akar: se abre en una pestaña nueva desde el chat. */
+export const URL_COTIZADOR = 'https://akarcotizador.netlify.app/';
+
 export const WEBHOOK_ENVIO_N8N = 'https://akar-webhookn8n.concesionariaakar.shop/webhook/bb156182-caa5-4f1f-837d-62628c743b99';
 
 // ---------- Etiquetas ----------
