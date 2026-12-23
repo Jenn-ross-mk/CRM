@@ -1,6 +1,6 @@
 import type { Rol } from '@/lib/tipos';
 
-export type IconoNav = 'inicio' | 'mensajes' | 'calendario' | 'reloj' | 'trofeo' | 'embudo' | 'personas' | 'ubicacion' | 'documento' | 'megafono' | 'horario' | 'tablero' | 'cliente';
+export type IconoNav = 'inicio' | 'mensajes' | 'calendario' | 'reloj' | 'trofeo' | 'personas' | 'ubicacion' | 'documento' | 'tablero' | 'cliente';
 
 export interface ItemNav {
   href: string;
@@ -26,15 +26,11 @@ const GESTION: (ItemNav & { soloAdmin?: boolean })[] = [
   PANEL,
   { href: '/gestion/mensajes', titulo: 'Mensajes', icono: 'mensajes' },
   CLIENTES,
-  { href: '/gestion/pipeline', titulo: 'Pipeline', icono: 'embudo' },
   { href: '/gestion/seguimiento', titulo: 'Seguimiento', icono: 'reloj' },
   { href: '/gestion/vendedores', titulo: 'Vendedores', icono: 'personas', soloAdmin: true },
-  { href: '/gestion/horarios', titulo: 'Horarios', icono: 'horario', soloAdmin: true },
   { href: '/gestion/sucursales', titulo: 'Sucursales', icono: 'ubicacion', soloAdmin: true },
   { href: '/gestion/ranking', titulo: 'Ranking', icono: 'trofeo' },
-  { href: '/gestion/test-drives', titulo: 'Test drives', icono: 'calendario' },
   { href: '/gestion/ventas', titulo: 'Ventas', icono: 'documento' },
-  { href: '/gestion/comunicados', titulo: 'Comunicados', icono: 'megafono' },
 ];
 
 export function itemsPorRol(rol: Rol): ItemNav[] {

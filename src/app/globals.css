@@ -532,7 +532,6 @@
   .agenda-leyenda span{display:inline-flex;align-items:center;gap:5px;}
   .leyenda-color{display:inline-block;width:10px;height:10px;border-radius:3px;}
   .tipo-nota{background:#EBE9FE;color:#5925DC;}
-  .leyenda-color.tipo-test_drive{background:var(--navy-600);}
   .leyenda-color.tipo-llamada{background:#00C853;}
   .leyenda-color.tipo-visita{background:#FF8A00;}
   .leyenda-color.tipo-nota{background:#8B2CFF;}
@@ -626,10 +625,6 @@
   .porque-seguimiento{background:#DCFAE6;color:#00A040;border-left-color:#00C853;}
   .porque-pendiente{background:#FFEDD5;color:#B54708;border-left-color:#FF8A00;}
   .porque-cerrado{background:#FEE4E2;color:#E00000;border-left-color:#FF2D2D;}
-  .perfil-etapas{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px;}
-  .perfil-etapa{font-size:10px;font-weight:700;padding:4px 8px;border-radius:5px;background:var(--silver-light);color:var(--slate);}
-  .perfil-etapa.hecha{background:var(--navy-100);color:var(--navy-800);}
-  .perfil-etapa.actual{background:var(--navy-800);color:#fff;}
   .perfil-cita{margin:0;padding:12px 14px;border-radius:10px;background:var(--silver-light);border:1px solid var(--silver);font-size:12.5px;line-height:1.5;color:var(--charcoal);}
   .perfil-agenda{border:1px solid var(--silver);border-radius:9px;padding:10px 12px;margin-bottom:8px;}
   .perfil-agenda.vencida{border-color:#FEDF89;background:#FFFaf4;}
@@ -1028,17 +1023,6 @@ button,input,select,textarea{font-family:inherit;}
 .plantilla-acciones{display:flex;justify-content:flex-end;align-items:center;gap:12px;}
 @media (max-width: 900px){ .conv-plantilla-aviso{margin:8px 12px 0;flex-wrap:wrap;} }
 
-/* Pestaña "Desatendidos": el número en rojo cuando hay alguno, y cuánto hace que el cliente espera. */
-.inbox-tab-alerta:not(.active){color:#E00000;}
-.inbox-tab-alerta:not(.active) .detail-tab-badge{background:#E00000;color:#FFFFFF;}
-.chat-desatendido{font-size:9.5px;font-weight:700;color:#FFFFFF;background:#E00000;border-radius:4px;padding:1px 6px;}
-.inbox-desatendidas{display:flex;align-items:center;gap:7px;width:100%;padding:8px 12px;border:0;border-bottom:1px solid var(--silver-light);background:#FFFFFF;font:inherit;font-size:12.5px;font-weight:600;color:var(--slate);cursor:pointer;text-align:left;}
-.inbox-desatendidas:hover{background:#F7F8FA;}
-.inbox-desatendidas.active{background:#FFF1F1;color:#E00000;font-weight:700;}
-.inbox-desatendidas-punto{width:8px;height:8px;border-radius:50%;background:var(--silver);flex:none;}
-.inbox-desatendidas-punto.alerta{background:#E00000;}
-.inbox-desatendidas .detail-tab-badge{margin-left:-2px;}
-.inbox-desatendidas-volver{margin-left:auto;font-size:11.5px;font-weight:600;color:var(--navy-800);}
 .plantilla-tabs{display:flex;gap:6px;margin-bottom:6px;}
 .plantilla-tab{border:none;background:transparent;font:inherit;font-size:12px;font-weight:600;color:var(--slate);padding:5px 11px;border-radius:999px;cursor:pointer;}
 .plantilla-tab.active{background:var(--navy-800);color:#FFFFFF;font-weight:700;}
@@ -1067,3 +1051,16 @@ button,input,select,textarea{font-family:inherit;}
 @media (max-width:760px){.topbar-salir{padding:6px 8px;}.topbar-salir-texto{display:none;}}
 /* Barra izquierda: si los íconos no entran en la pantalla, se desplaza en vez de cortarse. */
 @media (min-width:761px){.rail{overflow-y:auto;scrollbar-width:none;}.rail::-webkit-scrollbar{display:none;}.rail-group{flex-shrink:0;}}
+.venta-hecha{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--navy-50);color:var(--navy-800);border:1px solid var(--navy-100);border-radius:8px;padding:10px 13px;font-size:12px;font-weight:700;}
+.inicio-subtitulo{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;color:var(--slate);margin:12px 0 2px;}
+.inicio-agenda-texto{flex:1;min-width:0;font-weight:700;color:var(--ink);}
+.inicio-aviso{flex:1;min-width:0;display:flex;align-items:center;gap:8px;}
+.inicio-aviso a{color:inherit;text-decoration:none;}
+.inicio-aviso a:hover{text-decoration:underline;}
+.inicio-punto{width:8px;height:8px;border-radius:50%;background:var(--navy-800);flex-shrink:0;}
+.inicio-punto.alerta{background:#FF2D2D;}
+.td-row .td-slot{flex-shrink:0;margin-left:10px;}
+.panel-ingresos{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;width:max-content;max-width:100%;margin:0 0 14px;padding:8px 14px;background:#FFFFFF;border:1px solid var(--silver);border-radius:8px;font-size:13px;color:var(--charcoal);}
+.panel-ingresos strong{color:var(--navy-800);}
+.panel-ingresos b{color:var(--ink);}
+.panel-ingresos i{font-style:normal;color:var(--silver);}

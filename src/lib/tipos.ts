@@ -34,24 +34,8 @@ export interface Usuario {
   activo: boolean;
 }
 
-/** Horario de test drive ya tomado (sin datos del cliente): para no pedir uno ocupado. */
-export interface TestDriveOcupado {
-  id: number;
-  sucursal_id: number | null;
-  vehiculo: string | null;
-  fecha_hora: string;
-  estado: EstadoTurno;
-}
-
 /** Un usuario visto por el resto del equipo: sin email, teléfono ni cuenta de acceso (eso lo ve solo el admin). */
 export type Miembro = Omit<Usuario, 'auth_id' | 'email' | 'telefono'>;
-
-export interface EtapaPipeline {
-  id: number;
-  sector: Sector;
-  orden: number;
-  nombre: string;
-}
 
 export interface Etiqueta {
   id: number;
@@ -122,7 +106,7 @@ export interface LeadBandeja extends Lead {
 }
 
 /** Lead de la lista de la bandeja, con los ids de sus etiquetas (para mostrarlas y filtrar). */
-export interface LeadEnLista extends Pick<LeadBandeja, 'id' | 'nombre' | 'canal' | 'prioridad' | 'vendedor_id' | 'modo' | 'leido' | 'ultimo_mensaje_en' | 'ultimo_texto' | 'ultimo_tipo' | 'ultimo_autor_tipo' | 'ultimo_autor_usuario_id' | 'sucursal_id' | 'sector'> {
+export interface LeadEnLista extends Pick<LeadBandeja, 'id' | 'nombre' | 'canal' | 'prioridad' | 'vendedor_id' | 'modo' | 'leido' | 'ultimo_mensaje_en' | 'ultimo_texto' | 'ultimo_tipo' | 'ultimo_autor_tipo' | 'ultimo_autor_usuario_id'> {
   etiqueta_ids: number[];
 }
 
@@ -147,15 +131,6 @@ export interface Nota {
   creado_en: string;
 }
 
-/** Horario de atención de un sector en una sucursal (dia: 1 = lunes … 7 = domingo; horas 'HH:MM:SS'). */
-export interface HorarioSector {
-  sucursal_id: number;
-  sector: string;
-  dia: number;
-  desde: string;
-  hasta: string;
-}
-
 /** Aviso del CRM para un usuario (lead asignado, lead no atendido). Llega al momento por Supabase Realtime. */
 export interface Notificacion {
   id: number;
@@ -173,7 +148,7 @@ export interface Alerta {
   fecha_hora: string;
   mensaje: string;
   leida: boolean;
-  /** Agendamiento que generó la alerta (test drive aprobado, llamada o visita). */
+  /** Agendamiento que generó la alerta (llamada o visita). */
   turno_id: number | null;
 }
 
@@ -229,22 +204,6 @@ export interface Venta {
   datos_extra: CampoExtra[] | null;
 }
 
-export interface Comunicado {
-  id: number;
-  categoria: string | null;
-  texto: string;
-  cuando: string | null;
-  sucursal_id: number | null;
-  activo: boolean;
-}
-
-export interface Gira {
-  id: number;
-  destino: string;
-  fecha_hora: string;
-  unidades: string | null;
-}
-
 export interface Entrega {
   id: number;
   lead_id: number | null;
@@ -252,14 +211,6 @@ export interface Entrega {
   vehiculo: string;
   fecha: string;
   entregada: boolean;
-}
-
-export interface Horario {
-  id: number;
-  usuario_id: number;
-  fecha: string;
-  hora_desde: string;
-  hora_hasta: string;
 }
 
 /** Resultado estándar de una Server Action. */

@@ -1,4 +1,4 @@
-import { cargarPanel, listarSucursales, listarUsuarios } from '@/lib/datos';
+import { cargarPanel, contarIngresos, listarSucursales, listarUsuarios } from '@/lib/datos';
 import { fechaLocal } from '@/lib/fechas';
 import { clasificarLeads, fechaValida, periodoValido, rangoPeriodo } from '@/lib/panel';
 import { obtenerSesion } from '@/lib/sesion';
@@ -16,7 +16,7 @@ export default async function PanelPage({ searchParams }: { searchParams: Promis
   const fecha = fechaValida(params.d, hoy);
   const vendedorId = esGestion ? Number(params.v) || null : null;
 
-  const [datos, usuarios, sucursales] = await Promise.all([
+  const [datos, usuarios, sucursales, ingresos] = await Promise.all([
     cargarPanel({
       rango: rangoPeriodo(periodo, fecha),
       vendedorId,
@@ -26,9 +26,10 @@ export default async function PanelPage({ searchParams }: { searchParams: Promis
     }),
     listarUsuarios(),
     listarSucursales(),
+    contarIngresos(vendedorId),
   ]);
 
-  const items = clasificarLeads(datos.leads, datos.agendas, datos.ventas, datos.etapas);
+  const items = clasificarLeads(datos.leads, datos.agendas, datos.ventas);
 
   const vendedores = usuarios.filter((u) => u.rol === 'vendedor' && (usuario.rol === 'admin' || (u.sucursal_id !== null && misSucursales.includes(u.sucursal_id))));
 
@@ -36,7 +37,7 @@ export default async function PanelPage({ searchParams }: { searchParams: Promis
     <PanelLeads
       items={items.filter((i) => i.clasificacion.bloque !== 'vendido')}
       ventas={datos.ventas}
-      etapas={datos.etapas}
+      ingresos={ingresos}
       periodo={periodo}
       fecha={fecha}
       hoy={hoy}

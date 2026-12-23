@@ -1,63 +1,13 @@
 'use server';
 
 import { refresh } from 'next/cache';
-import { contexto, error, ok, texto } from '@/lib/acciones';
+import { contexto, error, ok } from '@/lib/acciones';
 import { instanteLocal, yaPaso } from '@/lib/fechas';
-import type { EstadoTurno, LeadBandeja, Resultado } from '@/lib/tipos';
-
-export async function solicitarTurno(fd: FormData): Promise<Resultado> {
-  const { supabase, usuario } = await contexto();
-  const cliente = texto(fd, 'cliente');
-  const fecha = texto(fd, 'fecha');
-  const hora = texto(fd, 'hora');
-  const vehiculo = texto(fd, 'vehiculo');
-  const sucursalId = Number(texto(fd, 'sucursal_id'));
-  if (!cliente || !fecha) return error('Completá el cliente y seleccioná una fecha en el calendario.');
-  if (!vehiculo || !/^\d{2}:\d{2}$/.test(hora) || !sucursalId) return error('Completá vehículo, sucursal y hora.');
-  const fechaHora = instanteLocal(fecha, hora);
-  if (yaPaso(fechaHora)) return error('Ese horario ya pasó. Elegí uno futuro.');
-  // Que el mismo vehículo no tenga dos turnos en la misma sucursal, día y hora lo controla la base (también si se piden a la vez).
-
-  // Si se pide desde un lead, el test drive (y su alerta) queda a nombre del vendedor del lead.
-  const leadId = Number(texto(fd, 'lead_id')) || null;
-  const { data: lead } = leadId ? await supabase.from('leads').select('vendedor_id').eq('id', leadId).maybeSingle() : { data: null };
-
-  const { error: e } = await supabase.from('turnos').insert({
-    tipo: 'test_drive',
-    vehiculo,
-    cliente_nombre: cliente,
-    cliente_telefono: texto(fd, 'telefono') || null,
-    fecha_hora: fechaHora,
-    sucursal_id: sucursalId,
-    vendedor_id: lead?.vendedor_id ?? usuario.id,
-    lead_id: leadId,
-    estado: 'pendiente',
-  });
-  if (e) return error(e);
-  refresh();
-  return ok('Test drive solicitado. Queda pendiente de aprobación; la alerta se crea cuando se aprueba.');
-}
-
-/** De qué estado sale cada cambio de un test drive: se aprueba o rechaza un pendiente; se marca hecho uno aprobado. */
-const ESTADO_PREVIO: Partial<Record<EstadoTurno, EstadoTurno>> = { aprobado: 'pendiente', rechazado: 'pendiente', hecho: 'aprobado' };
-
-export async function cambiarEstadoTurno(id: number, estado: EstadoTurno): Promise<Resultado> {
-  const { supabase, usuario, esGestion } = await contexto();
-  if (!esGestion) return error('No tenés permisos para aprobar turnos.');
-  const previo = ESTADO_PREVIO[estado];
-  if (!previo) return error('Estado inválido.');
-  const cambios = estado === 'aprobado' ? { estado, aprobado_por: usuario.id } : { estado };
-  // Solo cambia si sigue en el estado esperado: si otro ya lo aprobó o rechazó, o no es de tus sucursales, se avisa.
-  const { data, error: e } = await supabase.from('turnos').update(cambios).eq('id', id).eq('tipo', 'test_drive').eq('estado', previo).select('id');
-  if (e) return error(e);
-  if (!data?.length) return error('No se pudo cambiar: este test drive ya cambió de estado o no es de tus sucursales. Actualizá la página.');
-  refresh();
-  return ok();
-}
+import type { LeadBandeja, Resultado } from '@/lib/tipos';
 
 /**
- * Agenda una llamada o visita para un lead (desde el chat). No necesita aprobación: queda "pendiente"
- * hasta que se marca como realizada o se cancela. La usa el Panel general (agendados / agenda vencida).
+ * Agenda una llamada o visita para un lead. Queda "pendiente" hasta que se marca como realizada o se cancela.
+ * La usa el Panel general (agendados / agenda vencida).
  */
 export async function agendarContacto(leadId: number, datos: { tipo: string; fecha: string; hora: string }): Promise<Resultado> {
   if (datos.tipo !== 'llamada' && datos.tipo !== 'visita') return error('Elegí llamada o visita.');
@@ -95,7 +45,7 @@ export async function reagendarTurno(id: number, datos: { fecha: string; hora: s
   return ok('Reagendado. La alerta se movió a la nueva fecha.');
 }
 
-/** Marca un agendamiento como realizado (también un test drive ya aprobado, si es del propio vendedor). */
+/** Marca un agendamiento como realizado. */
 export async function marcarTurnoRealizado(id: number): Promise<Resultado> {
   const { supabase } = await contexto();
   const { error: e } = await supabase.rpc('marcar_turno_realizado', { p_turno_id: id });

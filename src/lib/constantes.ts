@@ -1,4 +1,4 @@
-import type { Canal, EstadoLead, EstadoTurno, EtapaPipeline, MotivoCierre, MotivoReagenda, Sector, TipoTurno } from './tipos';
+import type { Canal, EstadoLead, EstadoTurno, MotivoCierre, MotivoReagenda, Sector, TipoTurno } from './tipos';
 
 // Los valores guardados en la base van en minúscula y snake_case; estas tablas dan el texto que se muestra.
 export const ETIQUETA_SECTOR: Record<Sector, string> = {
@@ -88,7 +88,6 @@ export const ETIQUETA_TIPO_TURNO: Record<TipoTurno, string> = {
 
 export const ESTADO_TURNO_REALIZADO: EstadoTurno = 'hecho';
 
-export const HORAS_TURNO = ['09:00', '10:00', '11:00', '14:00', '15:00', '16:00'];
 export const HORAS_ALERTA = ['09:00', '10:00', '11:00', '14:00', '15:00', '16:00', '18:00'];
 
 /** Tramos de seguimiento por tiempo sin contacto (días mínimos). */
@@ -161,21 +160,3 @@ export const COLORES_ETIQUETA = ['#1E6BFF', '#00A6D6', '#00B050', '#FF8A00', '#F
 /** Color de una etiqueta: el que tiene guardado o, si no tiene, uno fijo de la paleta según su id. */
 export const colorEtiqueta = (e: { id: number; color: string | null }) =>
   e.color && /^#[0-9a-f]{6}$/i.test(e.color) ? e.color : COLORES_ETIQUETA[e.id % COLORES_ETIQUETA.length];
-
-// ---------- Etapas del pipeline (vienen de la tabla etapas_pipeline) ----------
-
-/** Etapas de un sector ordenadas por `orden` (1 = Nuevo). */
-export const etapasDe = (etapas: EtapaPipeline[], sector: Sector | null) =>
-  etapas.filter((e) => e.sector === sector).sort((a, b) => a.orden - b.orden);
-
-/** Sectores que tienen pipeline cargado. */
-export const sectoresConPipeline = (etapas: EtapaPipeline[]) =>
-  SECTORES_VENTA.filter((s) => etapas.some((e) => e.sector === s));
-
-/** Orden de la etapa de un lead. Un lead sin etapa cuenta como "Nuevo" (orden 1). */
-export const ordenEtapa = (etapas: EtapaPipeline[], etapaId: number | null) =>
-  etapas.find((e) => e.id === etapaId)?.orden ?? 1;
-
-/** Orden de la última etapa (Ganado / Adjudicado) de un sector. */
-export const ordenFinal = (etapas: EtapaPipeline[], sector: Sector | null) =>
-  Math.max(0, ...etapasDe(etapas, sector).map((e) => e.orden));

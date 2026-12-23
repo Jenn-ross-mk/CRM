@@ -78,7 +78,7 @@ function DetalleVenta({ venta, vendedor, sucursal, onEditar, onBorrada }: { vent
         <div className="field-row"><span className="field-key">Fecha</span><span className="field-val">{fechaLarga(venta.fecha)}</span></div>
         <div className="field-row"><span className="field-key">Origen</span><span className="field-val">{venta.lead_id ? 'Lead del CRM' : 'Cargada a mano'}</span></div>
         {venta.lead_id ? (
-          <p className="dcard-sub" style={{ margin: '10px 0 0' }}>Para corregirla, cambiá la etapa del lead: si vuelve atrás, la venta se borra sola.</p>
+          <p className="dcard-sub" style={{ margin: '10px 0 0' }}>Para quitarla, usá «Deshacer» en el chat del lead.</p>
         ) : (
           <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
             <button type="button" className="alert-btn" onClick={onEditar}>Modificar</button>

@@ -10,7 +10,7 @@ import { SlideOver, Toast, useAccion, Vacio } from '@/components/ui';
 import { ETIQUETA_CANAL, ETIQUETA_TIPO_TURNO, MOTIVOS_CIERRE, etiquetaFormaPago, etiquetaMotivoCierre, etiquetaSector } from '@/lib/constantes';
 import { fechaCorta, fechaLarga, fechaLocal, fechaTurno, horaBandeja, horaLocal } from '@/lib/fechas';
 import { PERIODOS, type Agenda, type LeadClasificado, type LeadPanel, type Periodo, moverPeriodo, rangoPeriodo, tituloPeriodo } from '@/lib/panel';
-import type { EtapaPipeline, Rol, Venta } from '@/lib/tipos';
+import type { Rol, Venta } from '@/lib/tipos';
 import { plural } from '@/lib/util';
 
 export type ItemPanel = LeadClasificado;
@@ -18,10 +18,11 @@ export type ItemPanel = LeadClasificado;
 type Props = {
   items: ItemPanel[];
   ventas: Venta[];
-  etapas: EtapaPipeline[];
   periodo: Periodo;
   fecha: string;
   hoy: string;
+  /** Leads que ingresaron hoy, esta semana y este mes (no depende del período elegido). */
+  ingresos: { hoy: number; semana: number; mes: number };
   vendedorId: number | null;
   vendedores: { id: number; nombre: string }[];
   nombres: Record<number, string>;
@@ -54,7 +55,7 @@ function describir({ lead, clasificacion: c }: ItemPanel): { tag: string; clase:
 }
 
 export function PanelLeads(props: Props) {
-  const { items, ventas, periodo, fecha, hoy, vendedorId, vendedores, nombres, yo } = props;
+  const { items, ventas, periodo, fecha, hoy, ingresos, vendedorId, vendedores, nombres, yo } = props;
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -126,6 +127,12 @@ export function PanelLeads(props: Props) {
             ...vendedores.map((v) => ({ valor: String(v.id), etiqueta: v.nombre })),
           ]} />
         )}
+      </div>
+      <div className="panel-ingresos" role="status">
+        <strong>Leads que ingresaron</strong>
+        <span>Hoy <b>{ingresos.hoy}</b></span><i aria-hidden="true">·</i>
+        <span>Esta semana <b>{ingresos.semana}</b></span><i aria-hidden="true">·</i>
+        <span>Este mes <b>{ingresos.mes}</b></span>
       </div>
       <p className="pipe-filters-note" style={{ margin: '-6px 0 14px' }}>
         {periodo === 'todo' ? 'Todos los leads' : 'Leads abiertos según su fecha de ingreso, cerrados según la fecha de cierre y vendidos según la fecha de venta'}
@@ -235,7 +242,7 @@ const Campo = ({ k, v }: { k: string; v: React.ReactNode }) => (
 );
 const cuando = (d: string | null) => (d ? `${fechaCorta(d)} ${horaLocal(d)}` : '—');
 
-function DetalleLead({ item, etapas, nombres, sucursales, yo, abrirCierre, onListo }: Props & { item: ItemPanel; abrirCierre: boolean; onListo: () => void }) {
+function DetalleLead({ item, nombres, sucursales, yo, abrirCierre, onListo }: Props & { item: ItemPanel; abrirCierre: boolean; onListo: () => void }) {
   const { lead, agendas } = item;
   const { tag, clase, sub } = describir(item);
   const [cerrando, setCerrando] = useState(abrirCierre);
@@ -261,7 +268,6 @@ function DetalleLead({ item, etapas, nombres, sucursales, yo, abrirCierre, onLis
         <Campo k="Vehículo de interés" v={lead.vehiculo_interes ?? '—'} />
         <Campo k="Forma de pago" v={etiquetaFormaPago(lead.forma_pago)} />
         <Campo k="Prioridad" v={lead.prioridad[0].toUpperCase() + lead.prioridad.slice(1)} />
-        <Campo k="Etapa" v={etapas.find((e) => e.id === lead.etapa_id)?.nombre ?? 'Nuevo'} />
         <Campo k="Ingresó" v={cuando(lead.creado_en)} />
         <Campo k="Último mensaje del cliente" v={cuando(lead.ultima_interaccion)} />
         <Campo k="Último mensaje enviado" v={cuando(lead.ultimo_saliente_en)} />
@@ -273,7 +279,7 @@ function DetalleLead({ item, etapas, nombres, sucursales, yo, abrirCierre, onLis
         <div key={a.id} className="manage-row">
           <div style={{ flex: 1 }}>
             <div className="mr-text">{agendaTexto(a)}</div>
-            <div className="mr-sub">{a.estado === 'aprobado' ? 'Aprobado' : a.tipo === 'test_drive' ? 'Pendiente de aprobación' : 'Pendiente'}{a.vehiculo ? ` · ${a.vehiculo}` : ''}</div>
+            <div className="mr-sub">Pendiente</div>
           </div>
         </div>
       )) : <Vacio>Nada agendado.</Vacio>}

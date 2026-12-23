@@ -2,10 +2,10 @@ import 'server-only';
 import { enGrupos, todasLasFilas } from './paginar';
 import type { ConteoVentas } from './ranking';
 import { crearClienteServidor } from './supabase/server';
-import { TRAMOS_SEGUIMIENTO, ordenEtapa, ordenFinal } from './constantes';
+import { TRAMOS_SEGUIMIENTO } from './constantes';
 import { diasDesde, fechaLocal, fechaMasDias, instanteLocal, msHaceDias } from './fechas';
-import { COLUMNAS_LEAD_PANEL, type Agenda, type LeadPanel } from './panel';
-import type { Alerta, EntradaHistorial, EtapaPipeline, Etiqueta, Horario, HorarioSector, LeadBandeja, LeadEnLista, Mensaje, Miembro, Nota, Notificacion, Reagendamiento, Sucursal, TestDriveOcupado, Turno, Usuario, Venta } from './tipos';
+import { COLUMNAS_LEAD_PANEL, rangoPeriodo, type Agenda, type LeadPanel } from './panel';
+import type { Alerta, EntradaHistorial, Etiqueta, LeadBandeja, LeadEnLista, Mensaje, Miembro, Nota, Notificacion, Reagendamiento, Sucursal, Turno, Usuario, Venta } from './tipos';
 
 export interface DetalleLead {
   lead: LeadBandeja;
@@ -37,23 +37,10 @@ export async function listarSucursales(): Promise<Sucursal[]> {
   return (data ?? []) as Sucursal[];
 }
 
-/** Horario de atención de cada sector en cada sucursal (para contar los minutos de un chat desatendido). */
-export async function listarHorariosSector(): Promise<HorarioSector[]> {
-  const supabase = await crearClienteServidor();
-  const { data } = await supabase.from('horarios_sector').select('sucursal_id, sector, dia, desde, hasta').order('id');
-  return (data ?? []) as HorarioSector[];
-}
-
 export async function listarModelos(): Promise<string[]> {
   const supabase = await crearClienteServidor();
   const { data } = await supabase.from('modelos').select('nombre').eq('activo', true).order('nombre');
   return (data ?? []).map((m) => m.nombre as string);
-}
-
-export async function listarEtapas(): Promise<EtapaPipeline[]> {
-  const supabase = await crearClienteServidor();
-  const { data } = await supabase.from('etapas_pipeline').select('*').order('sector').order('orden');
-  return (data ?? []) as EtapaPipeline[];
 }
 
 export async function listarEtiquetas(): Promise<Etiqueta[]> {
@@ -63,7 +50,7 @@ export async function listarEtiquetas(): Promise<Etiqueta[]> {
 }
 
 /** Columnas que usa la lista de conversaciones (no hace falta traer el lead entero de cada una). */
-const COLUMNAS_LEAD_LISTA = 'id, nombre, canal, prioridad, vendedor_id, modo, leido, ultimo_mensaje_en, ultimo_texto, ultimo_tipo, ultimo_autor_tipo, ultimo_autor_usuario_id, sucursal_id, sector';
+const COLUMNAS_LEAD_LISTA = 'id, nombre, canal, prioridad, vendedor_id, modo, leido, ultimo_mensaje_en, ultimo_texto, ultimo_tipo, ultimo_autor_tipo, ultimo_autor_usuario_id';
 
 /** Todas las conversaciones abiertas visibles para el usuario (RLS), con filtros opcionales. Sin tope: ninguna queda afuera. */
 export async function listarBandeja(filtros: { vendedorId?: number | null; q?: string }): Promise<LeadEnLista[]> {
@@ -93,7 +80,7 @@ export async function detalleLead(id: number): Promise<DetalleLead | null> {
     todasLasFilas<Mensaje>(() => supabase.from('mensajes').select('*').eq('lead_id', id).order('creado_en').order('id')),
     todasLasFilas<Nota>(() => supabase.from('notas').select('*').eq('lead_id', id).order('creado_en').order('id')),
     supabase.from('alertas').select('*').eq('lead_id', id).order('fecha_hora'),
-    supabase.from('turnos').select('*').eq('lead_id', id).in('estado', ['pendiente', 'aprobado']).order('fecha_hora'),
+    supabase.from('turnos').select('*').eq('lead_id', id).eq('estado', 'pendiente').order('fecha_hora'),
     supabase.from('lead_etiquetas').select('etiquetas(*)').eq('lead_id', id).order('creado_en'),
     supabase.from('ventas').select('*').eq('lead_id', id).limit(1).maybeSingle(),
     todasLasFilas<EntradaHistorial>(() => supabase.from('lead_historial').select('*').eq('lead_id', id).eq('tipo', 'asignacion').order('creado_en').order('id')),
@@ -137,25 +124,7 @@ export async function rankingVentas(filtros: { desde?: string; hasta?: string } 
   return (data ?? []) as ConteoVentas[];
 }
 
-/** Horarios de test drive ya tomados desde un instante (de todos los vendedores, sin datos de los clientes). */
-export async function testDrivesOcupados(desde: string): Promise<TestDriveOcupado[]> {
-  const supabase = await crearClienteServidor();
-  const { data, error } = await supabase.rpc('test_drives_ocupados', { p_desde: desde });
-  if (error) throw new Error(error.message);
-  return (data ?? []) as TestDriveOcupado[];
-}
-
-/** Turnos de test drive desde una fecha (instante ISO). */
-export async function listarTurnos(filtros: { desde?: string } = {}): Promise<Turno[]> {
-  const supabase = await crearClienteServidor();
-  return todasLasFilas<Turno>(() => {
-    let query = supabase.from('turnos').select('*').eq('tipo', 'test_drive');
-    if (filtros.desde) query = query.gte('fecha_hora', filtros.desde);
-    return query.order('fecha_hora').order('id');
-  });
-}
-
-/** Agendamientos propios desde una fecha (los horarios tomados por otros vienen de testDrivesOcupados). */
+/** Agendamientos propios desde una fecha. */
 export async function listarAgendamientos(filtros: { desde: string; vendedorId: number }): Promise<Turno[]> {
   const supabase = await crearClienteServidor();
   return todasLasFilas<Turno>(() => supabase.from('turnos').select('*').gte('fecha_hora', filtros.desde)
@@ -173,18 +142,22 @@ export async function alertasDeHoy(usuarioId: number): Promise<AlertaHoy[]> {
   return (data ?? []) as AlertaHoy[];
 }
 
+export type AlertaProxima = Alerta & { turno: Pick<Turno, 'tipo'> | null; lead: { nombre: string } | null };
+
+/** Lo que el usuario tiene sin resolver de hoy en adelante (agendamientos y notas): lo muestra el Inicio del vendedor. */
+export async function alertasProximas(usuarioId: number, limite = 30): Promise<AlertaProxima[]> {
+  const supabase = await crearClienteServidor();
+  const { data } = await supabase.from('alertas').select('*, turno:turnos(tipo), lead:bandeja(nombre)').eq('usuario_id', usuarioId).eq('leida', false)
+    .gte('fecha_hora', instanteLocal(fechaLocal(), '00:00')).order('fecha_hora').order('id').limit(limite);
+  return (data ?? []) as AlertaProxima[];
+}
+
 /** Últimas notificaciones del usuario (las nuevas llegan después por Realtime). */
 export async function notificacionesRecientes(usuarioId: number): Promise<Notificacion[]> {
   const supabase = await crearClienteServidor();
   const { data } = await supabase.from('notificaciones').select('id, lead_id, tipo, mensaje, leida, creado_en')
     .eq('usuario_id', usuarioId).order('creado_en', { ascending: false }).limit(30);
   return (data ?? []) as Notificacion[];
-}
-
-/** Horarios de los vendedores desde una fecha 'YYYY-MM-DD'. */
-export async function listarHorarios(desde: string): Promise<Horario[]> {
-  const supabase = await crearClienteServidor();
-  return todasLasFilas<Horario>(() => supabase.from('horarios_vendedor').select('*').gte('fecha', desde).order('fecha').order('hora_desde').order('id'));
 }
 
 /** Rango [desde, hasta) de un mes 'YYYY-MM'. */
@@ -200,26 +173,28 @@ export interface PendienteSeguimiento {
   dias: number;
 }
 
-/** Agrupa los leads asignados sin contacto (1 semana a 18 meses), excluyendo los ya ganados/adjudicados. */
+/** Agrupa los leads asignados sin contacto (1 semana a 18 meses), excluyendo los ya vendidos. */
 export async function calcularSeguimiento(filtros: { vendedorId?: number; sucursales?: number[] | null }) {
   const supabase = await crearClienteServidor();
   const limite = new Date(Date.now() - 7 * 86400000).toISOString();
-  const [data, etapas] = await Promise.all([
-    todasLasFilas<PendienteSeguimiento['lead'] & { etapa_id: number | null }>(() => {
-      let query = supabase.from('bandeja').select('id, nombre, vendedor_id, sector, etapa_id, ultimo_mensaje_en, sucursal_id')
-        .not('vendedor_id', 'is', null).lt('ultimo_mensaje_en', limite).not('estado', 'in', '(no_contactar,cerrado)');
-      if (filtros.vendedorId) query = query.eq('vendedor_id', filtros.vendedorId);
-      if (filtros.sucursales) query = query.in('sucursal_id', filtros.sucursales);
-      return query.order('ultimo_mensaje_en').order('id');
-    }),
-    listarEtapas(),
-  ]);
+  const data = await todasLasFilas<PendienteSeguimiento['lead']>(() => {
+    let query = supabase.from('bandeja').select('id, nombre, vendedor_id, sector, ultimo_mensaje_en, sucursal_id')
+      .not('vendedor_id', 'is', null).lt('ultimo_mensaje_en', limite).not('estado', 'in', '(no_contactar,cerrado)');
+    if (filtros.vendedorId) query = query.eq('vendedor_id', filtros.vendedorId);
+    if (filtros.sucursales) query = query.in('sucursal_id', filtros.sucursales);
+    return query.order('ultimo_mensaje_en').order('id');
+  });
+  // Los que ya tienen una venta registrada no se siguen.
+  const vendidos = new Set<number>();
+  for (const ids of enGrupos(data.map((l) => l.id))) {
+    const filas = await todasLasFilas<{ lead_id: number }>(() => supabase.from('ventas').select('lead_id').in('lead_id', ids).order('id'));
+    filas.forEach((v) => vendidos.add(v.lead_id));
+  }
 
   const conteos = TRAMOS_SEGUIMIENTO.map(() => 0);
   const pendientes: PendienteSeguimiento[] = [];
   for (const lead of data) {
-    const final = ordenFinal(etapas, lead.sector);
-    if (final && ordenEtapa(etapas, lead.etapa_id) >= final) continue;
+    if (vendidos.has(lead.id)) continue;
     const dias = diasDesde(lead.ultimo_mensaje_en);
     let tramo = -1;
     TRAMOS_SEGUIMIENTO.forEach((t, i) => { if (dias >= t.dias) tramo = i; });
@@ -237,7 +212,6 @@ export interface DatosPanel {
   leads: LeadPanel[];
   agendas: Agenda[];
   ventas: Venta[];
-  etapas: EtapaPipeline[];
 }
 
 /**
@@ -278,13 +252,29 @@ export async function cargarPanel(filtros: {
     return q.order('fecha', { ascending: false }).order('id', { ascending: false });
   });
   // Agendamientos vigentes de los últimos 6 meses en adelante (los más viejos ya cuentan como "sin respuesta").
-  // El test drive cuenta recién cuando está aprobado; las llamadas y visitas, mientras no se hayan hecho ni cancelado.
+  // Cuentan mientras no se hayan hecho ni cancelado.
   const desdeAgendas = new Date(msHaceDias(180)).toISOString();
   const agendas = todasLasFilas<Agenda>(() => supabase.from('turnos').select('id, tipo, lead_id, fecha_hora, estado, vehiculo, vendedor_id')
-    .not('lead_id', 'is', null).or('and(tipo.eq.test_drive,estado.eq.aprobado),and(tipo.neq.test_drive,estado.eq.pendiente)').gte('fecha_hora', desdeAgendas).order('fecha_hora').order('id'));
+    .not('lead_id', 'is', null).eq('estado', 'pendiente').gte('fecha_hora', desdeAgendas).order('fecha_hora').order('id'));
 
-  const [a, c, v, t, etapas] = await Promise.all([abiertos, cerrados, ventas, agendas, listarEtapas()]);
-  return { leads: [...a, ...c], agendas: t, ventas: v, etapas };
+  const [a, c, v, t] = await Promise.all([abiertos, cerrados, ventas, agendas]);
+  return { leads: [...a, ...c], agendas: t, ventas: v };
+}
+
+/** Cuántos leads ingresaron hoy, esta semana (desde el lunes) y este mes. Lo que se cuenta lo define RLS. */
+export async function contarIngresos(vendedorId: number | null): Promise<{ hoy: number; semana: number; mes: number }> {
+  const supabase = await crearClienteServidor();
+  const hoy = fechaLocal();
+  const contar = async (rango: { desde: string; hasta: string }) => {
+    let q = supabase.from('bandeja').select('id', { count: 'exact', head: true })
+      .gte('creado_en', instanteLocal(rango.desde, '00:00')).lt('creado_en', instanteLocal(rango.hasta, '00:00'));
+    if (vendedorId) q = q.eq('vendedor_id', vendedorId);
+    const { count, error } = await q;
+    if (error) throw new Error(error.message);
+    return count ?? 0;
+  };
+  const [d, s, m] = await Promise.all([contar(rangoPeriodo('dia', hoy)!), contar(rangoPeriodo('semana', hoy)!), contar(rangoPeriodo('mes', hoy)!)]);
+  return { hoy: d, semana: s, mes: m };
 }
 
 // ---------- Perfil del cliente ----------

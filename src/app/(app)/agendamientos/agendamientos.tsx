@@ -2,13 +2,13 @@
 
 import { useMemo, useState } from 'react';
 import { crearAlerta, eliminarAlerta, marcarAlertaHecha } from '@/app/acciones/alertas';
-import { agendarContacto, solicitarTurno } from '@/app/acciones/test-drives';
+import { agendarContacto } from '@/app/acciones/agenda';
 import { AccionesAgenda } from '@/components/acciones-agenda';
 import { Calendario } from '@/components/calendario';
-import { alEnviar, Toast, useAccion, Vacio } from '@/components/ui';
-import { ETIQUETA_TIPO_TURNO, HORAS_TURNO } from '@/lib/constantes';
+import { Toast, useAccion, Vacio } from '@/components/ui';
+import { ETIQUETA_TIPO_TURNO } from '@/lib/constantes';
 import { fechaLocal, fechaTexto, fechaTurno, horaLocal, tituloDia } from '@/lib/fechas';
-import type { Alerta, Sucursal, TestDriveOcupado, TipoTurno, Turno, Usuario } from '@/lib/tipos';
+import type { Alerta, TipoTurno, Turno, Usuario } from '@/lib/tipos';
 
 type Lead = { id: number; nombre: string; telefono: string | null };
 type Tipo = TipoTurno | 'nota';
@@ -16,12 +16,11 @@ type Tipo = TipoTurno | 'nota';
 const ETIQUETA: Record<Tipo, string> = { nota: 'Nota', ...ETIQUETA_TIPO_TURNO };
 const TIPOS_FORM: { valor: Tipo; etiqueta: string }[] = [
   { valor: 'nota', etiqueta: 'Nota libre' },
-  { valor: 'test_drive', etiqueta: 'Test drive' },
   { valor: 'llamada', etiqueta: 'Llamada' },
   { valor: 'visita', etiqueta: 'Visita' },
 ];
 
-/** Un renglón de la agenda: un agendamiento (test drive, llamada, visita) o una nota libre. */
+/** Un renglón de la agenda: un agendamiento (llamada, visita) o una nota libre. */
 interface Item {
   clave: string;
   fechaHora: string;
@@ -36,22 +35,13 @@ interface Item {
 }
 
 function estadoTurno(t: Turno): Item['estado'] {
-  if (t.tipo === 'test_drive') {
-    return t.estado === 'aprobado' ? { clase: 'status-aprobado', texto: 'Aprobado' }
-      : t.estado === 'hecho' ? { clase: 'status-hecho', texto: 'Realizado' }
-      : { clase: 'status-pendiente', texto: 'Pendiente de aprobación' };
-  }
   return t.estado === 'hecho' ? { clase: 'status-hecho', texto: 'Realizada' } : { clase: 'status-aprobado', texto: 'Agendada' };
 }
-const vencido = (t: Turno, hoy: string) => (t.estado === 'pendiente' || t.estado === 'aprobado') && fechaLocal(t.fecha_hora) < hoy;
+const vencido = (t: Turno, hoy: string) => t.estado === 'pendiente' && fechaLocal(t.fecha_hora) < hoy;
 
-export function Agendamientos({ turnos, ocupados, alertas, sucursales, modelos, leads, yo }: {
+export function Agendamientos({ turnos, alertas, leads, yo }: {
   turnos: Turno[];
-  /** Test drives ya pedidos o aprobados de todos los vendedores (solo horario y vehículo). */
-  ocupados: TestDriveOcupado[];
   alertas: Alerta[];
-  sucursales: Sucursal[];
-  modelos: string[];
   leads: Lead[];
   yo: Usuario;
 }) {
@@ -69,8 +59,8 @@ export function Agendamientos({ turnos, ocupados, alertas, sucursales, modelos, 
       const alerta = porTurno.get(t.id);
       return {
         clave: `t${t.id}`, fechaHora: t.fecha_hora, tipo: t.tipo, turno: t, nota: null,
-        titulo: t.tipo === 'test_drive' ? `${t.vehiculo ?? 'Test drive'} · ${t.cliente_nombre}` : t.cliente_nombre,
-        detalle: t.tipo === 'test_drive' ? `Sucursal ${sucursales.find((s) => s.id === t.sucursal_id)?.nombre ?? '—'}` : null,
+        titulo: t.tipo === 'test_drive' && t.vehiculo ? `${t.vehiculo} · ${t.cliente_nombre}` : t.cliente_nombre,
+        detalle: null,
         estado: estadoTurno(t),
         alertaPendiente: alerta && !alerta.leida ? alerta : null,
       };
@@ -83,7 +73,7 @@ export function Agendamientos({ turnos, ocupados, alertas, sucursales, modelos, 
       alertaPendiente: a.leida ? null : a,
     }));
     return [...deTurnos, ...notas].sort((x, y) => x.fechaHora.localeCompare(y.fechaHora));
-  }, [turnos, alertas, yo.id, sucursales, nombreLead]);
+  }, [turnos, alertas, yo.id, nombreLead]);
 
   const delDia = items.filter((i) => fechaLocal(i.fechaHora) === dia);
   const pendientesHoy = items.filter((i) => fechaLocal(i.fechaHora) === hoy && i.alertaPendiente).length;
@@ -111,7 +101,7 @@ export function Agendamientos({ turnos, ocupados, alertas, sucursales, modelos, 
         <div className="dcard">
           <Calendario mes={mes} seleccionado={dia} conEventos={new Set(items.map((i) => fechaLocal(i.fechaHora)))} onSeleccionar={setDia} onCambiarMes={setMes} />
           <div className="agenda-leyenda">
-            {(['nota', 'test_drive', 'llamada', 'visita'] as Tipo[]).map((t) => (
+            {(['nota', 'llamada', 'visita'] as Tipo[]).map((t) => (
               <span key={t}><i className={`leyenda-color tipo-${t}`} />{ETIQUETA[t]}</span>
             ))}
           </div>
@@ -142,7 +132,6 @@ export function Agendamientos({ turnos, ocupados, alertas, sucursales, modelos, 
         </div>
         {dia < hoy ? <Vacio>Elegí un día a partir de hoy para agendar.</Vacio>
           : tipo === 'nota' ? <FormNota dia={dia} leads={leads} accion={accion} />
-          : tipo === 'test_drive' ? <FormTestDrive dia={dia} ocupados={ocupados} yo={yo} sucursales={sucursales} modelos={modelos} leads={leads} accion={accion} />
           : <FormContacto key={tipo} tipo={tipo} dia={dia} leads={leads} accion={accion} />}
       </div>
 
@@ -163,7 +152,7 @@ export function Agendamientos({ turnos, ocupados, alertas, sucursales, modelos, 
 function Renglon({ item, hoy }: { item: Item; hoy: string }) {
   const accion = useAccion();
   const { turno, nota, alertaPendiente } = item;
-  const vigente = turno && (turno.estado === 'pendiente' || turno.estado === 'aprobado');
+  const vigente = turno && turno.estado === 'pendiente';
   const esDeHoy = fechaLocal(item.fechaHora) === hoy;
 
   return (
@@ -214,54 +203,6 @@ function FormNota({ dia, leads, accion }: { dia: string; leads: Lead[]; accion: 
   );
 }
 
-function FormTestDrive({ dia, ocupados: tomados, yo, sucursales, modelos, leads, accion }: {
-  dia: string; ocupados: TestDriveOcupado[]; yo: Usuario; sucursales: Sucursal[]; modelos: string[]; leads: Lead[]; accion: Accion;
-}) {
-  const [sucursalId, setSucursalId] = useState(String(yo.sucursal_id ?? sucursales[0]?.id ?? ''));
-  const [cliente, setCliente] = useState('');
-  const [telefono, setTelefono] = useState('');
-  const [leadId, setLeadId] = useState('');
-  // Turnos ya tomados ese día en la sucursal (de cualquier vendedor), para no pedir un horario ocupado.
-  const ocupados = tomados.filter((t) => String(t.sucursal_id) === sucursalId && fechaLocal(t.fecha_hora) === dia);
-  const elegirLead = (id: string) => {
-    setLeadId(id);
-    const l = leads.find((x) => String(x.id) === id);
-    if (l) { setCliente(l.nombre); setTelefono(l.telefono ?? ''); }
-  };
-  return (
-    <form onSubmit={alEnviar((fd, form) => accion.ejecutar(() => solicitarTurno(fd), (r) => { if (r.ok) { form.reset(); setCliente(''); setTelefono(''); setLeadId(''); } }))}>
-      <p className="dcard-sub" style={{ marginTop: 0 }}>Queda pendiente de aprobación. La alerta se crea cuando se aprueba.</p>
-      <input type="hidden" name="fecha" value={dia} />
-      <input type="hidden" name="lead_id" value={leadId} />
-      <div className="form-grid">
-        <div className="fld"><label>Vehículo</label><select name="vehiculo">{modelos.map((m) => <option key={m}>{m}</option>)}</select></div>
-        <div className="fld"><label>Sucursal</label>
-          <select name="sucursal_id" value={sucursalId} onChange={(e) => setSucursalId(e.target.value)}>
-            {sucursales.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
-          </select>
-        </div>
-        <div className="fld" style={{ gridColumn: '1/-1' }}><label>Lead (opcional)</label>
-          <select value={leadId} onChange={(e) => elegirLead(e.target.value)}>
-            <option value="">Cliente sin lead en el CRM</option>
-            {leads.map((l) => <option key={l.id} value={l.id}>{l.nombre}</option>)}
-          </select>
-        </div>
-        <div className="fld"><label>Cliente</label><input name="cliente" value={cliente} onChange={(e) => setCliente(e.target.value)} placeholder="Nombre del cliente" /></div>
-        <div className="fld"><label>Teléfono</label><input name="telefono" value={telefono} onChange={(e) => setTelefono(e.target.value)} placeholder="Ej: 2974123456" /></div>
-        <div className="fld"><label>Fecha</label><input readOnly value={fechaTexto(dia)} /></div>
-        <div className="fld"><label>Hora</label><select name="hora">{HORAS_TURNO.map((h) => <option key={h}>{h}</option>)}</select></div>
-      </div>
-      <p className="ocupados">
-        {ocupados.length
-          ? <>Ya reservados ese día en la sucursal: {ocupados.map((t) => `${horaLocal(t.fecha_hora)} ${t.vehiculo ?? ''}`.trim()).join(' · ')}</>
-          : 'No hay test drives reservados ese día en la sucursal.'}
-      </p>
-      <button className="send-btn boton-agendar" disabled={accion.pendiente}>{accion.pendiente ? 'Solicitando…' : 'Solicitar test drive'}</button>
-      <Toast resultado={accion.resultado} />
-    </form>
-  );
-}
-
 function FormContacto({ tipo, dia, leads, accion }: { tipo: TipoTurno; dia: string; leads: Lead[]; accion: Accion }) {
   const [leadId, setLeadId] = useState('');
   const [hora, setHora] = useState('10:00');
@@ -270,7 +211,7 @@ function FormContacto({ tipo, dia, leads, accion }: { tipo: TipoTurno; dia: stri
       e.preventDefault();
       accion.ejecutar(() => agendarContacto(Number(leadId), { tipo, fecha: dia, hora }), (r) => r.ok && setLeadId(''));
     }}>
-      <p className="dcard-sub" style={{ marginTop: 0 }}>No necesita aprobación. Se crea una alerta para ese día.</p>
+      <p className="dcard-sub" style={{ marginTop: 0 }}>Se crea una alerta para ese día.</p>
       <div className="form-grid">
         <div className="fld" style={{ gridColumn: '1/-1' }}><label>Lead</label>
           <select value={leadId} onChange={(e) => setLeadId(e.target.value)} required>
