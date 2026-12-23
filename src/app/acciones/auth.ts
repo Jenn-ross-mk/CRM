@@ -22,7 +22,7 @@ export async function iniciarSesion(_prev: string | null, formData: FormData): P
     await supabase.auth.signOut();
     return usuario ? 'Tu usuario está dado de baja. Contactá a un administrador.' : 'Tu cuenta no está vinculada a ningún usuario del CRM. Contactá a un administrador.';
   }
-  // El vendedor que entra queda "Activo": empieza a recibir leads (y lo que esperaba en la cola) si está en su horario.
+  // El vendedor que entra queda "Activo": empieza a recibir leads (y lo que esperaba en la cola).
   if (usuario.rol === 'vendedor') await supabase.rpc('cambiar_mi_estado', { p_estado: 'activo' });
   redirect(rutaInicio());
 }

@@ -9,8 +9,8 @@ import { crearClienteNavegador } from '@/lib/supabase/client';
 import type { Notificacion } from '@/lib/tipos';
 import { Iconos } from './iconos';
 
-/** Avisos que piden actuar ya (se ven en rojo): chat sin atender, por pasarse a otro vendedor o sin vendedor disponible. */
-const esAlerta = (n: Pick<Notificacion, 'tipo'>) =>
+/** Avisos que piden actuar ya (se ven en rojo): chat sin atender, por pasarse al supervisor o sin vendedor disponible. */
+export const esAlerta = (n: Pick<Notificacion, 'tipo'>) =>
   n.tipo === 'lead_no_atendido' || n.tipo === 'lead_por_reasignar' || n.tipo === 'lead_sin_vendedor';
 
 /**

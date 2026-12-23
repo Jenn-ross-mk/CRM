@@ -1,8 +1,7 @@
 // Panel general: reglas para ubicar cada lead en un bloque (en seguimiento, pendientes, cerrados, vendidos)
 // y rangos de fecha del filtro día / semana / mes. Funciones puras: no consultan la base.
-import { ordenEtapa, ordenFinal } from './constantes';
 import { DIAS, MESES, diaSemana, fechaLocal } from './fechas';
-import type { EtapaPipeline, LeadBandeja, Turno } from './tipos';
+import type { LeadBandeja, Turno } from './tipos';
 
 export type Periodo = 'dia' | 'semana' | 'mes' | 'todo';
 export const PERIODOS: { valor: Periodo; etiqueta: string }[] = [
@@ -16,12 +15,12 @@ export const PERIODOS: { valor: Periodo; etiqueta: string }[] = [
 export const DIAS_SIN_RESPUESTA = 7;
 
 export type LeadPanel = Pick<LeadBandeja,
-  'id' | 'nombre' | 'telefono' | 'canal' | 'vendedor_id' | 'sucursal_id' | 'sector' | 'estado' | 'etapa_id' | 'vehiculo_interes' |
+  'id' | 'nombre' | 'telefono' | 'canal' | 'vendedor_id' | 'sucursal_id' | 'sector' | 'estado' | 'vehiculo_interes' |
   'forma_pago' | 'prioridad' | 'creado_en' | 'ultimo_mensaje_en' | 'ultima_interaccion' | 'ultimo_saliente_en' | 'ultimo_texto' |
   'motivo_cierre' | 'detalle_cierre' | 'cerrado_en' | 'cerrado_por'>;
 
 export const COLUMNAS_LEAD_PANEL =
-  'id, nombre, telefono, canal, vendedor_id, sucursal_id, sector, estado, etapa_id, vehiculo_interes, forma_pago, prioridad, ' +
+  'id, nombre, telefono, canal, vendedor_id, sucursal_id, sector, estado, vehiculo_interes, forma_pago, prioridad, ' +
   'creado_en, ultimo_mensaje_en, ultima_interaccion, ultimo_saliente_en, ultimo_texto, motivo_cierre, detalle_cierre, cerrado_en, cerrado_por';
 
 export type Agenda = Pick<Turno, 'id' | 'tipo' | 'lead_id' | 'fecha_hora' | 'estado' | 'vehiculo' | 'vendedor_id'>;
@@ -36,12 +35,12 @@ export type Clasificacion =
   | { bloque: 'vendido' };
 
 /**
- * Ubica un lead en su bloque. `agendas` son sus turnos vigentes (pendientes o aprobados) ordenados por fecha.
+ * Ubica un lead en su bloque. `agendas` son sus agendamientos vigentes (pendientes) ordenados por fecha.
  *  1. Cerrado: el lead está en estado 'cerrado'.
- *  2. Vendido: llegó a la última etapa (Ganado / Adjudicado) o tiene una venta registrada.
+ *  2. Vendido: tiene una venta registrada.
  *  3. Pendiente (sin reagendar): tenía algo agendado para un día que ya pasó y no se marcó realizado ni se reagendó.
  *     Pendiente (agenda vencida): tiene algo agendado para hoy y todavía no se le escribió.
- *  4. En seguimiento · agendado: tiene una llamada, test drive o visita agendada para después de hoy.
+ *  4. En seguimiento · agendado: tiene una llamada o visita agendada para después de hoy.
  *  5. Pendiente (sin respuesta): el cliente no escribe hace 7 días o más.
  *  6. En seguimiento · activo: todo lo demás (leads nuevos y conversaciones en curso).
  */
@@ -74,19 +73,17 @@ export interface LeadClasificado {
   clasificacion: Clasificacion;
 }
 
-/** Agendamientos que cuentan: el test drive aprobado; la llamada o visita mientras no se hizo ni se canceló. */
-export const agendaVigente = (t: Pick<Turno, 'tipo' | 'estado'>) => (t.tipo === 'test_drive' ? t.estado === 'aprobado' : t.estado === 'pendiente');
+/** Agendamientos que cuentan: los que todavía no se hicieron ni se cancelaron. */
+export const agendaVigente = (t: Pick<Turno, 'estado'>) => t.estado === 'pendiente';
 
 /** Clasifica una lista de leads con sus agendamientos vigentes y las ventas conocidas. */
-export function clasificarLeads(leads: LeadPanel[], agendas: Agenda[], ventas: { lead_id: number | null }[], etapas: EtapaPipeline[], ahora: Date = new Date()): LeadClasificado[] {
+export function clasificarLeads(leads: LeadPanel[], agendas: Agenda[], ventas: { lead_id: number | null }[], ahora: Date = new Date()): LeadClasificado[] {
   const porLead = new Map<number, Agenda[]>();
   for (const a of agendas) if (a.lead_id) porLead.set(a.lead_id, [...(porLead.get(a.lead_id) ?? []), a]);
   const conVenta = new Set(ventas.map((v) => v.lead_id));
   return leads.map((lead) => {
     const propias = (porLead.get(lead.id) ?? []).sort((x, y) => x.fecha_hora.localeCompare(y.fecha_hora));
-    const final = ordenFinal(etapas, lead.sector);
-    const vendido = conVenta.has(lead.id) || (final > 0 && ordenEtapa(etapas, lead.etapa_id) >= final);
-    return { lead, agendas: propias, clasificacion: clasificarLead(lead, propias, vendido, ahora) };
+    return { lead, agendas: propias, clasificacion: clasificarLead(lead, propias, conVenta.has(lead.id), ahora) };
   });
 }
 

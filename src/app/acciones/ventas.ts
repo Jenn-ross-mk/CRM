@@ -54,8 +54,7 @@ export async function crearVenta(fd: FormData): Promise<Resultado> {
 }
 
 /**
- * Corrige una venta cargada a mano. Las ventas que nacen de un lead se manejan desde la etapa del lead
- * (si se vuelve atrás la etapa, la venta se borra sola).
+ * Corrige una venta cargada a mano. Las ventas que nacen de un lead se marcan o se quitan desde el chat del lead.
  */
 export async function editarVenta(id: number, fd: FormData): Promise<Resultado> {
   const { supabase, esGestion } = await contexto();

@@ -7,17 +7,16 @@ import { AccionesAgenda } from '@/components/acciones-agenda';
 import { alEnviar, Toast, useAccion, Vacio } from '@/components/ui';
 import {
   ETIQUETA_CANAL, ETIQUETA_TIPO_TURNO, FORMAS_PAGO, TEMPERATURAS, TIPOS_VEHICULO, USOS,
-  colorEtiqueta, etapasDe, etiquetaDe, etiquetaFormaPago, etiquetaMotivoCierre, etiquetaMotivoReagenda, etiquetaSector, ordenEtapa,
+  colorEtiqueta, etiquetaDe, etiquetaFormaPago, etiquetaMotivoCierre, etiquetaMotivoReagenda, etiquetaSector,
 } from '@/lib/constantes';
 import type { PerfilCliente } from '@/lib/datos';
 import { fechaCorta, fechaLarga, fechaLocal, fechaTurno, horaLocal } from '@/lib/fechas';
 import { type Clasificacion, ubicacion } from '@/lib/panel';
-import type { EtapaPipeline, Rol, Turno } from '@/lib/tipos';
+import type { Rol, Turno } from '@/lib/tipos';
 
 type Props = {
   perfil: PerfilCliente;
   clasificacion: Clasificacion;
-  etapas: EtapaPipeline[];
   modelos: string[];
   nombres: Record<number, string>;
   sucursales: Record<number, string>;
@@ -37,7 +36,7 @@ function porQue(c: Clasificacion, perfil: PerfilCliente): string {
       if (c.motivo === 'agenda_vencida') return `Tiene ${agendaTexto(c.agenda).toLowerCase()} y todavía no se le escribió hoy.`;
       return c.motivo === 'sin_respuesta' ? `Se le escribió y no responde hace ${c.dias} días.` : `El cliente no tiene respuesta del vendedor hace ${c.dias} días.`;
     case 'cerrado': return `Chat cerrado: ${etiquetaMotivoCierre(lead.motivo_cierre)}${lead.detalle_cierre ? ` (${lead.detalle_cierre})` : ''}.`;
-    default: return perfil.venta ? `Compró: ${perfil.venta.vehiculo}, el ${fechaLarga(perfil.venta.fecha)}.` : 'Llegó a la última etapa del pipeline.';
+    default: return perfil.venta ? `Compró: ${perfil.venta.vehiculo}, el ${fechaLarga(perfil.venta.fecha)}.` : 'Tiene una venta registrada.';
   }
 }
 
@@ -86,19 +85,12 @@ const Campo = ({ k, v }: { k: string; v: React.ReactNode }) => (
   <div className="field-row"><span className="field-key">{k}</span><span className="field-val">{v || '—'}</span></div>
 );
 
-function DondeEsta({ perfil, clasificacion, etapas: todas, nombres, sucursales }: Props) {
+function DondeEsta({ perfil, clasificacion, nombres, sucursales }: Props) {
   const { lead } = perfil;
-  const etapas = etapasDe(todas, lead.sector);
-  const actual = ordenEtapa(todas, lead.etapa_id);
   return (
     <div className="dcard">
       <h3>Dónde está hoy</h3>
       <p className={`perfil-porque porque-${clasificacion.bloque}`}>{porQue(clasificacion, perfil)}</p>
-      {etapas.length > 0 && (
-        <div className="perfil-etapas" aria-label="Etapa del pipeline">
-          {etapas.map((e) => <span key={e.id} className={`perfil-etapa${e.orden < actual ? ' hecha' : e.orden === actual ? ' actual' : ''}`}>{e.nombre}</span>)}
-        </div>
-      )}
       <Campo k="Vendedor" v={lead.vendedor_id ? nombres[lead.vendedor_id] ?? '—' : 'Sin asignar'} />
       <Campo k="Sucursal" v={lead.sucursal_id ? sucursales[lead.sucursal_id] ?? '—' : '—'} />
       <Campo k="Ingresó" v={cuando(lead.creado_en)} />
@@ -209,13 +201,11 @@ function PrimerMensaje({ perfil }: Props) {
 }
 
 function Agendamientos({ perfil, nombres }: Props) {
-  const vigentes = perfil.turnos.filter((t) => t.estado === 'pendiente' || t.estado === 'aprobado').sort((a, b) => a.fecha_hora.localeCompare(b.fecha_hora));
+  const vigentes = perfil.turnos.filter((t) => t.estado === 'pendiente').sort((a, b) => a.fecha_hora.localeCompare(b.fecha_hora));
   const anteriores = perfil.turnos.filter((t) => t.estado === 'hecho' || t.estado === 'rechazado');
   const hoy = fechaLocal();
   const estado = (t: Turno) =>
-    t.tipo === 'test_drive' && t.estado === 'pendiente' ? 'Pendiente de aprobación'
-      : fechaLocal(t.fecha_hora) < hoy ? 'Vencido: marcalo realizado o reagendalo'
-      : t.tipo === 'test_drive' ? 'Aprobado' : 'Agendado';
+    fechaLocal(t.fecha_hora) < hoy ? 'Vencido: marcalo realizado o reagendalo' : 'Agendado';
 
   return (
     <div className="dcard">
@@ -226,7 +216,6 @@ function Agendamientos({ perfil, nombres }: Props) {
           <div className="perfil-agenda-top">
             <span className={`tipo-agenda tipo-${t.tipo}`}>{ETIQUETA_TIPO_TURNO[t.tipo]}</span>
             <strong>{fechaTurno(fechaLocal(t.fecha_hora))} · {horaLocal(t.fecha_hora)}</strong>
-            {t.tipo === 'test_drive' && t.vehiculo && <span>· {t.vehiculo}</span>}
           </div>
           <div className="perfil-agenda-estado">{estado(t)}</div>
           <AccionesAgenda turno={t} />

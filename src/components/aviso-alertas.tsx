@@ -47,7 +47,7 @@ export function AvisoAlertas({ usuarioId, alertas, rutaAgenda, rutaChat }: {
           <span className="aviso-icono">{Iconos.campana}</span>
           <div>
             <h3 id="aviso-titulo">Tenés {alertas.length} {alertas.length === 1 ? 'alerta' : 'alertas'} para hoy</h3>
-            <p>Llamadas, visitas, test drives aprobados y recordatorios del día.</p>
+            <p>Llamadas, visitas y recordatorios del día.</p>
           </div>
         </div>
         <div className="aviso-lista">
