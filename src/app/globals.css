@@ -1059,3 +1059,11 @@ button,input,select,textarea{font-family:inherit;}
 .conv-cotizador:hover{background:var(--navy-800);color:var(--white);}
 .conv-cotizador svg{width:12px;height:12px;}
 .conv-cotizador + .conv-cerrar{margin-left:0;}
+
+/* Cerrar sesión arriba a la derecha, al lado de la foto: siempre visible aunque la pantalla sea baja. En el celular, solo el ícono. */
+.topbar-salir{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--silver);background:var(--white);color:var(--charcoal);border-radius:8px;padding:6px 10px;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap;}
+.topbar-salir:hover{color:var(--navy-800);border-color:var(--navy-800);}
+.topbar-salir svg{width:15px;height:15px;}
+@media (max-width:760px){.topbar-salir{padding:6px 8px;}.topbar-salir-texto{display:none;}}
+/* Barra izquierda: si los íconos no entran en la pantalla, se desplaza en vez de cortarse. */
+@media (min-width:761px){.rail{overflow-y:auto;scrollbar-width:none;}.rail::-webkit-scrollbar{display:none;}.rail-group{flex-shrink:0;}}
