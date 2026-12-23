@@ -6,7 +6,6 @@ import { Suspense, useEffect, useState, useTransition } from 'react';
 import { cerrarSesion } from '@/app/acciones/auth';
 import { cambiarEstado } from '@/app/acciones/equipo';
 import type { EstadoUsuario, Notificacion, Usuario } from '@/lib/tipos';
-import { iniciales } from '@/lib/util';
 import { Iconos } from './iconos';
 import { ETIQUETA_ROL, itemsPorRol } from './navegacion';
 import { AvisoAlertas, type AlertaAviso } from './aviso-alertas';
@@ -36,11 +35,6 @@ export function Shell({ usuario, sucursal, alertasHoy, notificaciones, children 
             </Link>
           ))}
         </div>
-        <div className="rail-spacer" />
-        <div className="rail-avatar" title={usuario.nombre}>{iniciales(usuario.nombre)}</div>
-        <form action={cerrarSesion}>
-          <button className="rail-logout" title="Cerrar sesión" style={{ border: 'none', background: 'none' }}>{Iconos.salir}</button>
-        </form>
       </nav>
 
       <div className="main-col">
@@ -58,6 +52,9 @@ export function Shell({ usuario, sucursal, alertasHoy, notificaciones, children 
             {usuario.rol === 'vendedor' && <SelectorEstado inicial={usuario.estado} />}
             <Notificaciones usuarioId={usuario.id} iniciales={notificaciones} rutaChat={rutaChat} />
             <Link href="/cuenta" title="Mi cuenta · cambiar contraseña" aria-label="Mi cuenta"><Avatar nombre={usuario.nombre} foto={usuario.foto_url} /></Link>
+            <form action={cerrarSesion}>
+              <button className="topbar-salir" title="Cerrar sesión" aria-label="Cerrar sesión">{Iconos.salir}<span className="topbar-salir-texto">Salir</span></button>
+            </form>
           </div>
         </header>
         <main className="page-body">{children}</main>
