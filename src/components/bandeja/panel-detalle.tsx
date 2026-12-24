@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { crearAlerta, eliminarAlerta } from '@/app/acciones/alertas';
-import { agendarContacto, solicitarTurno } from '@/app/acciones/test-drives';
+import { agendarContacto } from '@/app/acciones/agenda';
 import { AccionesAgenda } from '../acciones-agenda';
-import { actualizarDatosLead, agregarEtiqueta, agregarEtiquetas, agregarNota, cambiarEtapa, quitarEtiqueta, reasignarLead, usarPlantilla } from '@/app/acciones/leads';
-import { ETIQUETA_CANAL, ETIQUETA_TIPO_TURNO, FORMAS_PAGO, HORAS_TURNO, colorEtiqueta, etapasDe, etiquetaFormaPago, ordenEtapa, ordenFinal } from '@/lib/constantes';
+import { actualizarDatosLead, agregarEtiqueta, agregarEtiquetas, agregarNota, marcarVendido, quitarEtiqueta, reasignarLead, usarPlantilla } from '@/app/acciones/leads';
+import { ETIQUETA_CANAL, ETIQUETA_TIPO_TURNO, FORMAS_PAGO, colorEtiqueta, etiquetaFormaPago } from '@/lib/constantes';
 import type { DetalleLead } from '@/lib/datos';
 import { diasDesde, fechaCorta, fechaLocal, fechaTurno, horaBandeja, horaLocal } from '@/lib/fechas';
 import type { Etiqueta, TipoTurno, Miembro } from '@/lib/tipos';
@@ -42,15 +42,15 @@ const Campo = ({ k, v }: { k: string; v: React.ReactNode }) => (
   <div className="field-row"><span className="field-key">{k}</span><span className="field-val">{v}</span></div>
 );
 
-function TabInfo({ detalle, modo, usuarios, yo, misSucursales, sucursalNombre, modelos, etapas: todasLasEtapas, etiquetas: catalogo, porId }: Props) {
+/** Sectores en los que se registra una venta (los mismos que acepta la base). */
+const SECTORES_VENTA = ['convencional', 'plan_ahorro', 'usados'];
+
+function TabInfo({ detalle, modo, usuarios, yo, misSucursales, sucursalNombre, modelos, etiquetas: catalogo, porId }: Props) {
   const { lead, venta, etiquetas } = detalle;
-  const etapas = etapasDe(todasLasEtapas, lead.sector);
-  const actual = ordenEtapa(todasLasEtapas, lead.etapa_id);
-  const final = ordenFinal(todasLasEtapas, lead.sector);
   const [editando, setEditando] = useState(false);
   const datos = useAccion();
   const tags = useAccion();
-  const etapa = useAccion();
+  const vendido = useAccion();
   const reasignar = useAccion();
   const esAdmin = yo.rol === 'admin';
 
@@ -62,13 +62,6 @@ function TabInfo({ detalle, modo, usuarios, yo, misSucursales, sucursalNombre, m
   const [elegido, setDestino] = useState('');
   const destino = opcionesReasignar.some((u) => String(u.id) === elegido) ? elegido : String(opcionesReasignar[0]?.id ?? '');
   const disponibles = catalogo.filter((c) => !etiquetas.some((e) => e.id === c.id));
-
-  const alternarEtapa = (orden: number, marcado: boolean) => {
-    const nueva = marcado ? orden : Math.max(1, orden - 1);
-    const nombre = etapas.find((x) => x.orden === final)?.nombre;
-    if (nueva === final && !confirm(`¿Marcar a ${lead.nombre} como "${nombre}"? Se va a registrar la venta.`)) return;
-    etapa.ejecutar(() => cambiarEtapa(lead.id, nueva));
-  };
 
   return (
     <div className="detail-pane active">
@@ -143,29 +136,26 @@ function TabInfo({ detalle, modo, usuarios, yo, misSucursales, sucursalNombre, m
       </div>
 
       <div className="detail-block">
-        <p className="detail-label">Etapa del pipeline</p>
-        {etapas.length ? (
-          <>
-            <p className="dcard-sub" style={{ margin: '0 0 8px' }}>
-              {modo === 'vendedor' ? 'Marcá los pasos ya cumplidos con este lead' : 'Avance de este lead en el proceso'}
-            </p>
-            <div className="pipe-checklist">
-              {etapas.map((s) => (
-                <label key={s.id} className={`check-row${s.orden < actual ? ' done' : s.orden === actual ? ' current' : ''}`}>
-                  <input type="checkbox" checked={s.orden <= actual} disabled={etapa.pendiente || s.orden === 1} onChange={(e) => alternarEtapa(s.orden, e.target.checked)} /> {s.nombre}
-                </label>
-              ))}
-            </div>
-          </>
-        ) : <Vacio>Este sector todavía no tiene etapas cargadas.</Vacio>}
-        {venta && <div className="toast">Venta registrada · {venta.vehiculo}</div>}
-        <Toast resultado={etapa.resultado?.ok ? null : etapa.resultado} />
+        <p className="detail-label">Venta</p>
+        {venta ? (
+          <div className="venta-hecha">
+            <span>Vendido · {venta.vehiculo}</span>
+            <button className="btn-link" style={{ fontSize: 11 }} disabled={vendido.pendiente}
+              onClick={() => confirm(`¿Quitar la venta de ${lead.nombre}?`) && vendido.ejecutar(() => marcarVendido(lead.id, false))}>Deshacer</button>
+          </div>
+        ) : SECTORES_VENTA.includes(lead.sector ?? '') ? (
+          <button className="alert-btn" style={{ width: '100%' }} disabled={vendido.pendiente}
+            onClick={() => confirm(`¿Marcar a ${lead.nombre} como vendido? Se va a registrar la venta.`) && vendido.ejecutar(() => marcarVendido(lead.id, true))}>
+            {vendido.pendiente ? 'Registrando…' : 'Marcar como vendido'}
+          </button>
+        ) : <Vacio>Las ventas se registran en convencional, plan de ahorro o usados.</Vacio>}
+        <Toast resultado={vendido.resultado} />
       </div>
     </div>
   );
 }
 
-function TabActividad({ detalle, porId, etapas }: Props) {
+function TabActividad({ detalle, porId }: Props) {
   const { lead, mensajes, notas } = detalle;
   const [nota, setNota] = useState('');
   const accionNota = useAccion();
@@ -174,7 +164,6 @@ function TabActividad({ detalle, porId, etapas }: Props) {
   // Recuperación: el último mensaje no es del vendedor (el cliente o el bot quedaron sin seguimiento) y pasó al menos un día.
   // Si el último en escribir fue el vendedor, se espera la respuesta del cliente: no hace falta otra plantilla.
   const sinRespuesta = lead.vendedor_id !== null && lead.ultimo_autor_tipo !== 'vendedor' && diasDesde(lead.ultimo_mensaje_en) >= 1;
-  const etapaActual = etapas.find((e) => e.id === lead.etapa_id)?.nombre ?? 'Nuevo';
 
   return (
     <div className="detail-pane active">
@@ -183,7 +172,6 @@ function TabActividad({ detalle, porId, etapas }: Props) {
         <div className="timeline">
           <div className="tl-item"><div className="tl-title">Primer contacto</div><div className="tl-time">{primero ? `${fechaCorta(primero.creado_en)} ${horaLocal(primero.creado_en)}` : '—'} · {ETIQUETA_CANAL[lead.canal] ?? lead.canal}</div></div>
           {lead.derivado_en && <div className="tl-item"><div className="tl-title">Derivado a un vendedor</div><div className="tl-time">{fechaCorta(lead.derivado_en)} {horaLocal(lead.derivado_en)}</div></div>}
-          <div className="tl-item"><div className="tl-title">Etapa actual: {etapaActual}</div><div className="tl-time">desde {horaBandeja(lead.etapa_actualizada_en)}</div></div>
           <div className="tl-item now"><div className="tl-title">Último mensaje</div><div className="tl-time">{horaBandeja(lead.ultimo_mensaje_en)} · {horaLocal(lead.ultimo_mensaje_en)}</div></div>
         </div>
         {sinRespuesta && (
@@ -214,7 +202,7 @@ function TabActividad({ detalle, porId, etapas }: Props) {
   );
 }
 
-function TabRecordatorios({ detalle, yo, modelos }: Props) {
+function TabRecordatorios({ detalle, yo }: Props) {
   const { lead, turnos } = detalle;
   // Las alertas que nacen de un agendamiento ya se ven arriba, en la lista de agendamientos.
   const alertas = detalle.alertas.filter((a) => !a.turno_id);
@@ -226,7 +214,6 @@ function TabRecordatorios({ detalle, yo, modelos }: Props) {
   const borrar = useAccion();
   const [agendando, setAgendando] = useState(false);
   const [tipoAgenda, setTipoAgenda] = useState<TipoTurno>('llamada');
-  const [vehiculo, setVehiculo] = useState(lead.vehiculo_interes && modelos.includes(lead.vehiculo_interes) ? lead.vehiculo_interes : modelos[0] ?? '');
   const [fechaAgenda, setFechaAgenda] = useState(fechaLocal());
   const [horaAgenda, setHoraAgenda] = useState('10:00');
   const agenda = useAccion();
@@ -234,58 +221,40 @@ function TabRecordatorios({ detalle, yo, modelos }: Props) {
   return (
     <div className="detail-pane active">
       <div className="detail-block">
-        <p className="detail-label">Test drive, llamadas y visitas</p>
+        <p className="detail-label">Llamadas y visitas</p>
         {turnos.length ? turnos.map((t) => (
           <div key={t.id} className="agenda-item">
             <div className="agenda-icon">{Iconos.calendario}</div>
             <div style={{ flex: 1 }}>
               <div className="agenda-title">{ETIQUETA_TIPO_TURNO[t.tipo] ?? t.tipo}{t.tipo === 'test_drive' && t.vehiculo ? ` · ${t.vehiculo}` : ''}</div>
               <div className="agenda-sub">
-                {fechaTurno(fechaLocal(t.fecha_hora))} · {horaLocal(t.fecha_hora)} · {t.tipo !== 'test_drive' ? 'agendada' : t.estado === 'pendiente' ? 'pendiente de aprobación' : 'aprobado'}
+                {fechaTurno(fechaLocal(t.fecha_hora))} · {horaLocal(t.fecha_hora)} · agendada
               </div>
               {(t.vendedor_id === yo.id || yo.rol !== 'vendedor') && <AccionesAgenda turno={t} compacto />}
             </div>
           </div>
         )) : <Vacio>Nada agendado.</Vacio>}
-        <button className="tag-add" style={{ width: '100%', textAlign: 'center', marginTop: 6 }} onClick={() => setAgendando(!agendando)}>+ Agendar llamada, visita o test drive</button>
+        <button className="tag-add" style={{ width: '100%', textAlign: 'center', marginTop: 6 }} onClick={() => setAgendando(!agendando)}>+ Agendar llamada o visita</button>
         {agendando && (
           <form style={{ marginTop: 12 }} onSubmit={(e) => {
             e.preventDefault();
-            const pedido = () => {
-              if (tipoAgenda !== 'test_drive') return agendarContacto(lead.id, { tipo: tipoAgenda, fecha: fechaAgenda, hora: horaAgenda });
-              const fd = new FormData();
-              Object.entries({ cliente: lead.nombre, telefono: lead.telefono ?? '', fecha: fechaAgenda, hora: horaAgenda, vehiculo, sucursal_id: String(lead.sucursal_id ?? ''), lead_id: String(lead.id) })
-                .forEach(([k, v]) => fd.set(k, v));
-              return solicitarTurno(fd);
-            };
-            agenda.ejecutar(pedido, (r) => r.ok && setAgendando(false));
+            agenda.ejecutar(() => agendarContacto(lead.id, { tipo: tipoAgenda, fecha: fechaAgenda, hora: horaAgenda }), (r) => r.ok && setAgendando(false));
           }}>
             <div className="fld" style={{ marginBottom: 9 }}>
               <label>Tipo</label>
-              <select value={tipoAgenda} onChange={(e) => { const t = e.target.value as TipoTurno; setTipoAgenda(t); if (t === 'test_drive' && !HORAS_TURNO.includes(horaAgenda)) setHoraAgenda(HORAS_TURNO[0]); }}>
+              <select value={tipoAgenda} onChange={(e) => setTipoAgenda(e.target.value as TipoTurno)}>
                 <option value="llamada">Llamada</option>
                 <option value="visita">Visita</option>
-                <option value="test_drive">Test drive</option>
               </select>
             </div>
-            {tipoAgenda === 'test_drive' && (
-              <div className="fld" style={{ marginBottom: 9 }}>
-                <label>Vehículo</label>
-                <select value={vehiculo} onChange={(e) => setVehiculo(e.target.value)}>{modelos.map((m) => <option key={m}>{m}</option>)}</select>
-              </div>
-            )}
             <div className="form-grid" style={{ marginBottom: 10 }}>
               <div className="fld"><label>Fecha</label><input type="date" value={fechaAgenda} onChange={(e) => setFechaAgenda(e.target.value)} required /></div>
               <div className="fld"><label>Hora</label>
-                {tipoAgenda === 'test_drive'
-                  ? <select value={horaAgenda} onChange={(e) => setHoraAgenda(e.target.value)}>{HORAS_TURNO.map((h) => <option key={h}>{h}</option>)}</select>
-                  : <input type="time" value={horaAgenda} onChange={(e) => setHoraAgenda(e.target.value)} required />}
+                <input type="time" value={horaAgenda} onChange={(e) => setHoraAgenda(e.target.value)} required />
               </div>
             </div>
-            <p className="dcard-sub" style={{ margin: '0 0 8px' }}>
-              {tipoAgenda === 'test_drive' ? `En la sucursal del lead. Queda pendiente de aprobación; la alerta se crea cuando se aprueba.` : 'Se crea una alerta para ese día.'}
-            </p>
-            <button className="alert-btn" style={{ width: '100%' }} disabled={agenda.pendiente}>{tipoAgenda === 'test_drive' ? 'Solicitar test drive' : 'Agendar'}</button>
+            <p className="dcard-sub" style={{ margin: '0 0 8px' }}>Se crea una alerta para ese día.</p>
+            <button className="alert-btn" style={{ width: '100%' }} disabled={agenda.pendiente}>Agendar</button>
           </form>
         )}
         <Toast resultado={agenda.resultado} />

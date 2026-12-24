@@ -4,17 +4,11 @@ import { refresh } from 'next/cache';
 import { contexto, error, ok, texto } from '@/lib/acciones';
 import { CANALES_MANUALES, COLORES_ETIQUETA, ETIQUETA_CANAL, FORMAS_PAGO, MOTIVOS_CIERRE, PLANTILLA_LIBRE, PLANTILLA_SEGUIMIENTO, SECTORES_VENTA, WEBHOOK_ENVIO_N8N, dentroDeVentanaWhatsapp, etiquetaMotivoCierre, limpiarVariable, tipoAdjunto } from '@/lib/constantes';
 import { crearClienteAdmin } from '@/lib/supabase/server';
-import type { Canal, EtapaPipeline, Lead, MotivoCierre, Prioridad, Resultado, Sector } from '@/lib/tipos';
+import type { Canal, Lead, MotivoCierre, Prioridad, Resultado, Sector } from '@/lib/tipos';
 
 type Supabase = Awaited<ReturnType<typeof contexto>>['supabase'];
 
-async function etapasDelSector(supabase: Supabase, sector: Sector | null): Promise<EtapaPipeline[]> {
-  if (!sector) return [];
-  const { data } = await supabase.from('etapas_pipeline').select('*').eq('sector', sector).order('orden');
-  return (data ?? []) as EtapaPipeline[];
-}
-
-type DatosEnvio = { canal: Canal; telefono: string | null; ultima_interaccion: string | null; sector: Sector | null; etapa_id: number | null; estado: Lead['estado'] };
+type DatosEnvio = { canal: Canal; telefono: string | null; ultima_interaccion: string | null; estado: Lead['estado'] };
 
 /** Guarda un mensaje del vendedor como pendiente y le avisa a n8n para que lo mande a WhatsApp en el momento. */
 async function guardarYEnviar(supabase: Supabase, usuarioId: number, leadId: number, datos: DatosEnvio, tipo: 'texto' | 'plantilla' | 'imagen' | 'documento', contenido: string | null, mediaUrl: string | null = null, plantilla: { nombre: string; variables: string[] } | null = null): Promise<Resultado> {
@@ -42,17 +36,12 @@ async function guardarYEnviar(supabase: Supabase, usuarioId: number, leadId: num
     signal: AbortSignal.timeout(5000),
   }).catch(() => undefined);
 
-  // La primera respuesta pasa el lead de "Nuevo" a "Contactado".
-  const etapas = await etapasDelSector(supabase, datos.sector);
-  const actual = etapas.find((x) => x.id === datos.etapa_id)?.orden ?? 1;
-  const contactado = etapas.find((x) => x.orden === 2);
-  if (actual <= 1 && contactado) await supabase.from('leads').update({ etapa_id: contactado.id }).eq('id', leadId);
   refresh();
   return ok();
 }
 
 async function datosEnvio(supabase: Supabase, leadId: number) {
-  const { data } = await supabase.from('bandeja').select('canal, telefono, ultima_interaccion, sector, etapa_id, estado').eq('id', leadId).maybeSingle<DatosEnvio>();
+  const { data } = await supabase.from('bandeja').select('canal, telefono, ultima_interaccion, estado').eq('id', leadId).maybeSingle<DatosEnvio>();
   return data;
 }
 
@@ -233,16 +222,15 @@ export async function actualizarPerfilCliente(leadId: number, fd: FormData): Pro
 }
 
 /**
- * Cambia la etapa del pipeline (orden 1..N del sector del lead). Al llegar a la última etapa se
- * registra la venta automáticamente; si se desmarca, se elimina la venta generada desde el lead.
- * Lo hace la base en una sola operación: si la venta no se puede crear o borrar, la etapa no cambia.
+ * Registra (vendido = true) o quita la venta de un lead. Lo hace la base (marcar_vendido) con los permisos
+ * de quien la llama: el vendedor, sobre sus propios leads; el supervisor, en sus sucursales; el admin, en todas.
  */
-export async function cambiarEtapa(leadId: number, orden: number): Promise<Resultado> {
+export async function marcarVendido(leadId: number, vendido: boolean): Promise<Resultado> {
   const { supabase } = await contexto();
-  const { data, error: e } = await supabase.rpc('cambiar_etapa_lead', { p_lead_id: leadId, p_orden: orden });
+  const { data, error: e } = await supabase.rpc('marcar_vendido', { p_lead_id: leadId, p_vendido: vendido });
   if (e) return error(e);
   refresh();
-  return ok(data === 'venta' ? 'Venta registrada.' : undefined);
+  return ok(data === 'venta' ? 'Venta registrada.' : vendido ? undefined : 'Venta quitada.');
 }
 
 /**
@@ -274,7 +262,7 @@ async function guardarPrimerMensaje(admin: ReturnType<typeof crearClienteAdmin>,
 async function reabrirCargado(leadId: number, fd: FormData, d: { usuario: { id: number; nombre: string }; vendedorId: number | null; sucursalId: number; sector: Sector; nombre: string }): Promise<Resultado> {
   const admin = crearClienteAdmin();
   const ahora = new Date().toISOString();
-  const { data: anterior } = await admin.from('leads').select('vendedor_id, sector').eq('id', leadId).single<{ vendedor_id: number | null; sector: Sector | null }>();
+  const { data: anterior } = await admin.from('leads').select('vendedor_id').eq('id', leadId).single<{ vendedor_id: number | null }>();
   const { data: reabierto, error: e } = await admin.from('leads').update({
     estado: d.vendedorId ? 'derivado' : 'asignacion_manual',
     modo: 'humano',
@@ -282,8 +270,6 @@ async function reabrirCargado(leadId: number, fd: FormData, d: { usuario: { id: 
     derivado_en: d.vendedorId ? ahora : null,
     sucursal_id: d.sucursalId,
     sector: d.sector,
-    // Las etapas son de cada sector: si cambia el sector, el pipeline empieza de nuevo.
-    ...(anterior?.sector !== d.sector ? { etapa_id: null } : {}),
     nombre_cliente: d.nombre,
     ...(texto(fd, 'vehiculo_interes') ? { vehiculo_interes: texto(fd, 'vehiculo_interes') } : {}),
     ...(formaPago(texto(fd, 'forma_pago')) ? { forma_pago: formaPago(texto(fd, 'forma_pago')) } : {}),

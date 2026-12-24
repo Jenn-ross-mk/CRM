@@ -18,9 +18,8 @@ const BLOQUES = [
 /** Quita tildes y pasa a minúscula para buscar "Pérez" escribiendo "perez". */
 const normalizar = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-export function ListaClientes({ items, etapas, nombres, esGestion }: {
+export function ListaClientes({ items, nombres, esGestion }: {
   items: LeadClasificado[];
-  etapas: Record<number, string>;
   nombres: Record<number, string>;
   esGestion: boolean;
 }) {
@@ -61,7 +60,6 @@ export function ListaClientes({ items, etapas, nombres, esGestion }: {
                   <div className="cliente-donde">
                     <span className={`ptag ptag-bloque-${clasificacion.bloque}`}>{u.bloque}</span>
                     {u.etiqueta !== u.bloque && <span className="cliente-motivo">{u.etiqueta}</span>}
-                    <div className="cliente-sub">Etapa: {lead.etapa_id ? etapas[lead.etapa_id] ?? '—' : 'Nuevo'}</div>
                   </div>
                   {esGestion && <div className="cliente-vend">{lead.vendedor_id ? nombres[lead.vendedor_id] ?? '—' : 'Sin asignar'}</div>}
                   <div className="cliente-cuando">{horaBandeja(lead.ultimo_mensaje_en)}</div>

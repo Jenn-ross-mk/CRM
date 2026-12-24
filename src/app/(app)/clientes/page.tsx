@@ -10,12 +10,11 @@ export default async function ClientesPage() {
     cargarPanel({ rango: null, vendedorId: null, sucursales: usuario.rol === 'admin' ? null : misSucursales, yoId: usuario.id, soloPropias: usuario.rol === 'vendedor' }),
     listarUsuarios(),
   ]);
-  const items = clasificarLeads(datos.leads, datos.agendas, datos.ventas, datos.etapas)
+  const items = clasificarLeads(datos.leads, datos.agendas, datos.ventas)
     .sort((a, b) => b.lead.ultimo_mensaje_en.localeCompare(a.lead.ultimo_mensaje_en));
   return (
     <ListaClientes
       items={items}
-      etapas={Object.fromEntries(datos.etapas.map((e) => [e.id, e.nombre]))}
       nombres={Object.fromEntries(usuarios.map((u) => [u.id, u.nombre]))}
       esGestion={usuario.rol !== 'vendedor'}
     />
