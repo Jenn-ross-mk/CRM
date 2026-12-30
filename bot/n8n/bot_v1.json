@@ -864,7 +864,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Respuesta que escribió la IA\nconst texto = String($('AI Agent').first().json.output || '');\nconst lead = $('Guardar mensaje en CRM').first().json.lead;\nconst lead_id = lead.lead_id;\n\n// El saludo lo pone el flujo (no la IA), solo en la primera respuesta de la conversación\nconst SALUDO = '¡Hola! Soy parte del equipo comercial de Akar Automotores Chevrolet, gracias por escribirnos.';\n\n// Cada bloque separado por [NM] es un mensaje aparte\nlet partes = texto\n  .split(/\\s*\\[NM\\]\\s*/i)\n  .map(p => p.replace(/\\\\n/g, '\\n').trim())\n  .filter(Boolean);\n\n// Si la IA escribió la lista en un solo renglón (\"…: - Montana: … - S10: …\"), cada opción va en su renglón\npartes = partes.map(p => {\n  const i = p.search(/:\\s+-\\s+\\S/);\n  if (i === -1) return p;\n  return p.slice(0, i + 1) + p.slice(i + 1).replace(/\\s+-\\s+(?=\\S)/g, '\\n- ');\n});\n\n// Si la IA igual escribió un saludo, se saca: el único saludo es el del flujo\nconst saludoIA = /^¡?hola!?[^\\n]*?gracias por (?:escribirnos|ponerte en contacto con nosotros)[.!]?\\s*/i;\npartes = partes.map(p => p.replace(saludoIA, '').trim()).filter(Boolean);\nif (lead.bot_ya_respondio === false) partes.unshift(SALUDO);\n\n// Si un mensaje trae una lista, la pregunta final va en un mensaje aparte\npartes = partes.flatMap(p => {\n  if (!/\\n\\s*[-•]/.test(p)) return [p];\n  const m = p.match(/^([\\s\\S]*[.!:\\n])\\s*(¿[^?¿]*\\?)\\s*$/);\n  return m ? [m[1].trim(), m[2].trim()] : [p];\n});\n\n// Una URL sola de imagen o PDF se guarda como archivo; el resto, como texto\nreturn partes.map(p => {\n  let tipo = 'texto';\n  if (/^https?:\\/\\/\\S+$/i.test(p)) {\n    const limpio = p.split('?')[0].toLowerCase();\n    if (/\\.(jpe?g|png|webp|gif)$/.test(limpio)) tipo = 'imagen';\n    else if (/\\.pdf$/.test(limpio)) tipo = 'documento';\n  }\n  return { json: {\n    lead_id,\n    tipo,\n    contenido: tipo === 'texto' ? p : '',\n    media_url: tipo === 'texto' ? '' : p,\n  } };\n});"
+        "jsCode": "// Respuesta que escribió la IA (o la corregida por el control \"Revisar respuesta\", si hizo falta)\nlet texto = String($('AI Agent').first().json.output || '');\nif ($('Respuesta corregida').isExecuted) texto = String($('Respuesta corregida').first().json.output || texto);\nconst lead = $('Guardar mensaje en CRM').first().json.lead;\nconst lead_id = lead.lead_id;\n\n// El saludo lo pone el flujo (no la IA), solo en la primera respuesta de la conversación\nconst SALUDO = '¡Hola! Soy parte del equipo comercial de Akar Automotores Chevrolet, gracias por escribirnos.';\n\n// Cada bloque separado por [NM] es un mensaje aparte\nlet partes = texto\n  .split(/\\s*\\[NM\\]\\s*/i)\n  .map(p => p.replace(/\\\\n/g, '\\n').trim())\n  .filter(Boolean);\n\n// Si la IA escribió la lista en un solo renglón (\"…: - Montana: … - S10: …\"), cada opción va en su renglón\npartes = partes.map(p => {\n  const i = p.search(/:\\s+-\\s+\\S/);\n  if (i === -1) return p;\n  return p.slice(0, i + 1) + p.slice(i + 1).replace(/\\s+-\\s+(?=\\S)/g, '\\n- ');\n});\n\n// Si la IA igual escribió un saludo, se saca: el único saludo es el del flujo\nconst saludoIA = /^¡?hola!?[^\\n]*?gracias por (?:escribirnos|ponerte en contacto con nosotros)[.!]?\\s*/i;\npartes = partes.map(p => p.replace(saludoIA, '').trim()).filter(Boolean);\nif (lead.bot_ya_respondio === false) partes.unshift(SALUDO);\n\n// Si un mensaje trae una lista, la pregunta final va en un mensaje aparte\npartes = partes.flatMap(p => {\n  if (!/\\n\\s*[-•]/.test(p)) return [p];\n  const m = p.match(/^([\\s\\S]*[.!:\\n])\\s*(¿[^?¿]*\\?)\\s*$/);\n  return m ? [m[1].trim(), m[2].trim()] : [p];\n});\n\n// Una URL sola de imagen o PDF se guarda como archivo; el resto, como texto\nreturn partes.map(p => {\n  let tipo = 'texto';\n  if (/^https?:\\/\\/\\S+$/i.test(p)) {\n    const limpio = p.split('?')[0].toLowerCase();\n    if (/\\.(jpe?g|png|webp|gif)$/.test(limpio)) tipo = 'imagen';\n    else if (/\\.pdf$/.test(limpio)) tipo = 'documento';\n  }\n  return { json: {\n    lead_id,\n    tipo,\n    contenido: tipo === 'texto' ? p : '',\n    media_url: tipo === 'texto' ? '' : p,\n  } };\n});"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -1732,6 +1732,154 @@
       ],
       "id": "71b71344-8a59-4d44-ae2f-37e14b27ad35",
       "name": "Ficha_tecnica"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select exists(select 1 from public.n8n_chat_histories where session_id = $1 and message->>'type' = 'ai' and message->>'content' ilike any (array['%pactad%','%pactar%']) and message->>'content' <> $2) as ya_dicha;",
+        "options": {
+          "queryReplacement": "={{ [ $('Variables').first().json.session_id, $('AI Agent').first().json.output ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2960,
+        -420
+      ],
+      "id": "12149963-98c9-4076-a176-acb9043283eb",
+      "name": "Historial de la conversación",
+      "credentials": {
+        "postgres": {
+          "id": "DMX6QZ3vP0PQhNNB",
+          "name": "V1 · CRM prueba"
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Control antes de enviar: revisa la respuesta de la IA contra dos reglas que la IA no siempre cumple.\nconst out = String($('AI Agent').first().json.output || '');\nconst cliente = String($('Variables').first().json.text || '');\nconst yaDicha = $input.first().json.ya_dicha === true; // ¿el bot ya nombró la entrega pactada antes en este chat?\n\n// ¿El cliente preguntó por la entrega pactada o por cuándo le entregan?\nconst clientePregunta = /pact(ad|ar)|entrega\\s+inmediata|cu[aá]ndo\\s+(me\\s+)?(lo\\s+|la\\s+)?(entreg|dan|tengo|retir)|plazo\\s+de\\s+entrega|en\\s+cu[aá]nto\\s+tiempo/i.test(cliente);\n\nconst oraciones = out.split(/(?<=[.!?])\\s+|\\s*\\[NM\\]\\s*|\\n+/);\nconst motivos = [];\n\n// Regla 1: la entrega pactada se nombra una sola vez, salvo que el cliente la pregunte\nif (yaDicha && !clientePregunta && /pact(ad|ar)/i.test(out)) {\n  motivos.push('Sacá toda mención a la entrega pactada (ya se la nombraste antes al cliente y no la preguntó). No la reemplaces por otra cosa.');\n}\n// Regla 2: si un modelo no tiene entrega pactada, se dice \"no está disponible para ese modelo\", sin \"este mes\"\nif (oraciones.some(o => /pact(ad|ar)/i.test(o) && /\\bno\\b/i.test(o) && /este\\s+mes/i.test(o))) {\n  motivos.push('Donde dice que un modelo no tiene entrega pactada, decilo así: \"la entrega pactada no está disponible para [modelo]\", sin \"este mes\".');\n}\n\nreturn [{ json: { output: out, corregir: motivos.length > 0, motivos: motivos.join('\\n') } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3140,
+        -420
+      ],
+      "id": "6dbf55fe-cf9c-41e9-84eb-4f0c70e0e53a",
+      "name": "Revisar respuesta"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f659aadd-6804-4070-b755-38928d37a228",
+              "leftValue": "={{ $json.corregir }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3320,
+        -420
+      ],
+      "id": "31ced6ad-842c-4534-949a-2ac69971e5a3",
+      "name": "¿Hay que corregir?"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1",
+          "mode": "list",
+          "cachedResultName": "GPT-4.1"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "=Corregís un mensaje de WhatsApp que un asesor de Akar Automotores Chevrolet le va a mandar a un cliente.\nAplicá SOLO estos cambios:\n{{ $('Revisar respuesta').first().json.motivos }}\n\nTodo lo demás dejalo exactamente igual: mismas palabras, montos, cuotas, versiones, preguntas, el separador [NM] y los saltos de línea. Si al sacar algo queda una frase cortada, arreglá solo esa frase para que se lea bien.\nDevolvé únicamente el mensaje corregido, sin comillas ni explicaciones."
+            },
+            {
+              "content": "={{ $('Revisar respuesta').first().json.output }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        3500,
+        -560
+      ],
+      "id": "4b1d62cc-bfd6-4ac0-abde-a3d28862d81b",
+      "name": "Corregir respuesta",
+      "credentials": {
+        "openAiApi": {
+          "id": "eZNdN4sklHevoekl",
+          "name": "V1 · OpenAI"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Texto corregido por la IA. Si por algún motivo vino vacío, queda el original.\nconst original = $('Revisar respuesta').first().json.output;\nconst nuevo = String($input.first().json.output?.[0]?.content?.[0]?.text ?? '').trim();\nreturn [{ json: { output: nuevo || original, original } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3680,
+        -560
+      ],
+      "id": "fc51f8bd-541f-4b2e-84e0-7468b53e95b0",
+      "name": "Respuesta corregida"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "update public.n8n_chat_histories set message = jsonb_set(message, '{content}', to_jsonb($3::text)) where id = (select max(id) from public.n8n_chat_histories where session_id = $1 and message->>'type' = 'ai' and message->>'content' = $2) returning id;",
+        "options": {
+          "queryReplacement": "={{ [ $('Variables').first().json.session_id, $json.original, $json.output ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        3860,
+        -560
+      ],
+      "id": "c58afa3b-996d-432c-9a07-bb5f18ffd80b",
+      "name": "Corregir memoria",
+      "credentials": {
+        "postgres": {
+          "id": "DMX6QZ3vP0PQhNNB",
+          "name": "V1 · CRM prueba"
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
     }
   ],
   "connections": {
@@ -2067,7 +2215,7 @@
       "main": [
         [
           {
-            "node": "Separar mensajes",
+            "node": "Historial de la conversación",
             "type": "main",
             "index": 0
           }
@@ -2370,6 +2518,79 @@
           {
             "node": "AI Agent",
             "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Historial de la conversación": {
+      "main": [
+        [
+          {
+            "node": "Revisar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revisar respuesta": {
+      "main": [
+        [
+          {
+            "node": "¿Hay que corregir?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay que corregir?": {
+      "main": [
+        [
+          {
+            "node": "Corregir respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Separar mensajes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Corregir respuesta": {
+      "main": [
+        [
+          {
+            "node": "Respuesta corregida",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respuesta corregida": {
+      "main": [
+        [
+          {
+            "node": "Corregir memoria",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Corregir memoria": {
+      "main": [
+        [
+          {
+            "node": "Separar mensajes",
+            "type": "main",
             "index": 0
           }
         ]
