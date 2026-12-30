@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { cambiarActivo, eliminarUsuario, enviarRestablecerPassword, guardarUsuario } from '@/app/acciones/equipo';
 import { ETIQUETA_ROL } from '@/components/navegacion';
 import { alEnviar, Avatar, SlideOver, Toast, useAccion } from '@/components/ui';
-import { ETIQUETA_SECTOR, SECTORES_VENTA, etiquetaSector } from '@/lib/constantes';
+import { ETIQUETA_SECTOR, SECTORES, etiquetaSector } from '@/lib/constantes';
 import type { Rol, Sucursal, Usuario } from '@/lib/tipos';
 
 type Props = { usuarios: Usuario[]; sucursales: Sucursal[]; aCargo: Record<number, number[]>; yoId: number };
@@ -99,7 +99,7 @@ function FormUsuario({ usuario, aCargo, sucursales, yoId, onListo }: { usuario: 
         )}
         {rol === 'vendedor' && (
           <div className="fld" style={{ marginBottom: 9 }}><label>Sector</label>
-            <select name="sector" defaultValue={usuario?.sector ?? 'convencional'}>{SECTORES_VENTA.map((s) => <option key={s} value={s}>{ETIQUETA_SECTOR[s]}</option>)}</select>
+            <select name="sector" defaultValue={usuario?.sector ?? 'convencional'}>{SECTORES.map((s) => <option key={s} value={s}>{ETIQUETA_SECTOR[s]}</option>)}</select>
           </div>
         )}
         <div className="fld" style={{ marginBottom: 9 }}><label>Email</label><input name="email" type="email" defaultValue={usuario?.email} placeholder="nombre@akar.com.ar" required /></div>

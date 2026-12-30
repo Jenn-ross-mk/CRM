@@ -1,7 +1,7 @@
 'use client';
 
 import { crearLead } from '@/app/acciones/leads';
-import { CANALES_MANUALES, ETIQUETA_CANAL, ETIQUETA_SECTOR, FORMAS_PAGO, SECTORES_VENTA } from '@/lib/constantes';
+import { CANALES_MANUALES, ETIQUETA_CANAL, ETIQUETA_SECTOR, FORMAS_PAGO, SECTORES } from '@/lib/constantes';
 import { alEnviar, SlideOver, Toast, useAccion } from '../ui';
 import type { PropsBandeja } from './bandeja';
 
@@ -28,8 +28,8 @@ export function FormNuevoLead({ abierto, onCerrar, onCreado, modo, usuarios, suc
               <select name="canal">{CANALES_MANUALES.map((c) => <option key={c} value={c}>{ETIQUETA_CANAL[c]}</option>)}</select>
             </div>
             <div className="fld"><label>Sector</label>
-              <select name="sector" defaultValue={yo.sector && SECTORES_VENTA.includes(yo.sector) ? yo.sector : 'convencional'}>
-                {SECTORES_VENTA.map((s) => <option key={s} value={s}>{ETIQUETA_SECTOR[s]}</option>)}
+              <select name="sector" defaultValue={yo.sector && SECTORES.includes(yo.sector) ? yo.sector : 'convencional'}>
+                {SECTORES.map((s) => <option key={s} value={s}>{ETIQUETA_SECTOR[s]}</option>)}
               </select>
             </div>
           </div>
