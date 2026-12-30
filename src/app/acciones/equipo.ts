@@ -3,7 +3,7 @@
 import { refresh } from 'next/cache';
 import { headers } from 'next/headers';
 import { contexto, error, ok, texto } from '@/lib/acciones';
-import { SECTORES_VENTA } from '@/lib/constantes';
+import { SECTORES } from '@/lib/constantes';
 import { crearClienteAdmin } from '@/lib/supabase/server';
 import type { EstadoUsuario, Resultado, Rol, Sector } from '@/lib/tipos';
 
@@ -46,7 +46,7 @@ export async function guardarUsuario(id: number | null, fd: FormData): Promise<R
     foto_url: texto(fd, 'foto_url') || null,
     rol,
     sucursal_id: rol === 'admin' ? null : sucursal_id,
-    sector: rol === 'vendedor' ? (SECTORES_VENTA.includes(sectorElegido) ? sectorElegido : 'convencional') : null,
+    sector: rol === 'vendedor' ? (SECTORES.includes(sectorElegido) ? sectorElegido : 'convencional') : null,
   };
   // Sucursales a cargo del supervisor (puede tener varias).
   const supervisadas = rol === 'supervisor' ? fd.getAll('supervisa').map(Number).filter(Boolean) : [];

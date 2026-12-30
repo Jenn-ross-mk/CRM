@@ -2,7 +2,7 @@
 
 import { refresh } from 'next/cache';
 import { contexto, error, ok, texto } from '@/lib/acciones';
-import { CANALES_MANUALES, COLORES_ETIQUETA, ETIQUETA_CANAL, FORMAS_PAGO, MOTIVOS_CIERRE, PLANTILLA_LIBRE, PLANTILLA_SEGUIMIENTO, SECTORES_VENTA, WEBHOOK_ENVIO_N8N, dentroDeVentanaWhatsapp, etiquetaMotivoCierre, limpiarVariable, tipoAdjunto } from '@/lib/constantes';
+import { CANALES_MANUALES, COLORES_ETIQUETA, ETIQUETA_CANAL, FORMAS_PAGO, MOTIVOS_CIERRE, PLANTILLA_LIBRE, PLANTILLA_SEGUIMIENTO, SECTORES, WEBHOOK_ENVIO_N8N, dentroDeVentanaWhatsapp, etiquetaMotivoCierre, limpiarVariable, tipoAdjunto } from '@/lib/constantes';
 import { crearClienteAdmin } from '@/lib/supabase/server';
 import type { Canal, Lead, MotivoCierre, Prioridad, Resultado, Sector } from '@/lib/tipos';
 
@@ -297,7 +297,7 @@ export async function crearLead(fd: FormData): Promise<Resultado> {
   const nombre = texto(fd, 'nombre');
   if (!nombre) return error('Ingresá el nombre del lead.');
   const canal = (CANALES_MANUALES.includes(texto(fd, 'canal') as Canal) ? texto(fd, 'canal') : 'telefono') as Canal;
-  const sector = (SECTORES_VENTA.includes(texto(fd, 'sector') as Sector) ? texto(fd, 'sector') : usuario.sector ?? 'convencional') as Sector;
+  const sector = (SECTORES.includes(texto(fd, 'sector') as Sector) ? texto(fd, 'sector') : usuario.sector ?? 'convencional') as Sector;
   const telefono = texto(fd, 'telefono');
   const digitos = telefono.replace(/\D/g, '');
 

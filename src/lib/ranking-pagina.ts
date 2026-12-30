@@ -1,5 +1,5 @@
 import 'server-only';
-import { ETIQUETA_SECTOR, SECTORES_VENTA } from './constantes';
+import { ETIQUETA_SECTOR, SECTORES_RANKING } from './constantes';
 import { listarSucursales, listarUsuarios, listarVentas, rangoMes, rankingVentas } from './datos';
 import { mesClave, nombreMes } from './fechas';
 import { calcularRanking } from './ranking';
@@ -12,7 +12,7 @@ export type ParamsRanking = { sector?: string; s?: string; mes?: string };
  * el detalle de las ventas (solo gestión) trae las que cada uno puede ver.
  */
 export async function cargarRanking(params: ParamsRanking, opciones: { conDetalle?: boolean } = {}) {
-  const sector: Sector = SECTORES_VENTA.includes(params.sector as Sector) ? (params.sector as Sector) : 'convencional';
+  const sector: Sector = SECTORES_RANKING.includes(params.sector as Sector) ? (params.sector as Sector) : 'convencional';
   const mes = params.mes === 'todos' ? null : params.mes && /^\d{4}-\d{2}$/.test(params.mes) ? params.mes : mesClave();
   const sucursalId = Number(params.s) || null;
   const rango = mes ? rangoMes(mes) : {};

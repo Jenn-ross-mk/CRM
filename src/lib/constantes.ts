@@ -8,8 +8,12 @@ export const ETIQUETA_SECTOR: Record<Sector, string> = {
   postventa: 'Postventa',
   repuestos: 'Repuestos',
 };
-/** Sectores en los que trabajan los vendedores (asignación, ranking y ventas). */
+/** Todos los sectores: el de cada usuario del equipo (recibe los chats de su sector y sucursal) y el de cada chat. */
+export const SECTORES: Sector[] = ['convencional', 'plan_ahorro', 'usados', 'postventa', 'repuestos'];
+/** Sectores en los que se registran ventas ("Marcar como vendido" y listado de Ventas). */
 export const SECTORES_VENTA: Sector[] = ['convencional', 'plan_ahorro', 'usados'];
+/** Sectores que tienen ranking. */
+export const SECTORES_RANKING: Sector[] = ['convencional', 'plan_ahorro'];
 export const etiquetaSector = (s: Sector | null | undefined) => (s ? ETIQUETA_SECTOR[s] ?? s : 'Sin sector');
 
 export const ETIQUETA_CANAL: Record<Canal, string> = {
