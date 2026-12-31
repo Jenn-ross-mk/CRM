@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { crearAlerta, eliminarAlerta } from '@/app/acciones/alertas';
 import { agendarContacto } from '@/app/acciones/agenda';
 import { AccionesAgenda } from '../acciones-agenda';
-import { actualizarDatosLead, agregarEtiqueta, agregarEtiquetas, agregarNota, marcarVendido, quitarEtiqueta, reasignarLead, usarPlantilla } from '@/app/acciones/leads';
-import { ETIQUETA_CANAL, ETIQUETA_TIPO_TURNO, FORMAS_PAGO, colorEtiqueta, etiquetaFormaPago } from '@/lib/constantes';
+import { actualizarDatosLead, agregarEtiqueta, agregarEtiquetas, agregarNota, derivarLead, marcarVendido, quitarEtiqueta, reasignarLead, usarPlantilla } from '@/app/acciones/leads';
+import { ETIQUETA_CANAL, ETIQUETA_TIPO_TURNO, FORMAS_PAGO, SECTORES, colorEtiqueta, etiquetaFormaPago, etiquetaSector } from '@/lib/constantes';
 import type { DetalleLead } from '@/lib/datos';
 import { diasDesde, fechaCorta, fechaLocal, fechaTurno, horaBandeja, horaLocal } from '@/lib/fechas';
 import type { Etiqueta, TipoTurno, Miembro } from '@/lib/tipos';
@@ -44,6 +44,47 @@ const Campo = ({ k, v }: { k: string; v: React.ReactNode }) => (
 
 /** Sectores en los que se registra una venta (los mismos que acepta la base). */
 const SECTORES_VENTA = ['convencional', 'plan_ahorro', 'usados'];
+
+/** Áreas que no venden: pueden derivar a cualquier área. Las de venta solo pueden derivar a estas. */
+const AREAS_SERVICIO = ['postventa', 'repuestos'];
+
+/**
+ * Derivar a mano la conversación a otra persona (Parte 34): Postventa y Repuestos, a cualquier área;
+ * Convencional, Plan de ahorro y Usados, solo a Postventa o Repuestos. De cualquier sucursal.
+ */
+function Derivar({ leadId, usuarios, yo, sucursalNombre }: { leadId: number; usuarios: Miembro[]; yo: Props['yo']; sucursalNombre: Map<number, string> }) {
+  const derivar = useAccion();
+  const [elegido, setElegido] = useState('');
+  const aTodas = AREAS_SERVICIO.includes(yo.sector ?? '');
+  const opciones = usuarios.filter((u) =>
+    u.activo && u.rol === 'vendedor' && u.id !== yo.id && u.sector && (aTodas || AREAS_SERVICIO.includes(u.sector))
+  );
+  const grupos = SECTORES.map((s) => ({ s, gente: opciones.filter((u) => u.sector === s) })).filter((g) => g.gente.length);
+  const destino = opciones.find((u) => String(u.id) === elegido);
+  return (
+    <div className="detail-block" style={{ paddingTop: 4 }}>
+      <div className="fld">
+        <label>Derivar a</label>
+        <select value={elegido} onChange={(e) => setElegido(e.target.value)}>
+          <option value="">Elegí una persona…</option>
+          {grupos.map((g) => (
+            <optgroup key={g.s} label={etiquetaSector(g.s)}>
+              {g.gente.map((u) => (
+                <option key={u.id} value={u.id}>{u.nombre}{u.sucursal_id ? ` · ${sucursalNombre.get(u.sucursal_id) ?? ''}` : ''}</option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+      </div>
+      <button className="alert-btn" style={{ width: '100%', marginTop: 9 }} disabled={derivar.pendiente || !destino}
+        onClick={() => destino && confirm(`¿Derivar esta conversación a ${destino.nombre} (${etiquetaSector(destino.sector)})? Vas a dejar de verla.`) &&
+          derivar.ejecutar(() => derivarLead(leadId, destino.id))}>
+        Derivar conversación
+      </button>
+      <Toast resultado={derivar.resultado} />
+    </div>
+  );
+}
 
 function TabInfo({ detalle, modo, usuarios, yo, misSucursales, sucursalNombre, modelos, etiquetas: catalogo, porId }: Props) {
   const { lead, venta, etiquetas } = detalle;
@@ -116,6 +157,10 @@ function TabInfo({ detalle, modo, usuarios, yo, misSucursales, sucursalNombre, m
           </button>
           <Toast resultado={reasignar.resultado} />
         </div>
+      )}
+
+      {modo === 'vendedor' && lead.vendedor_id === yo.id && lead.estado !== 'cerrado' && (
+        <Derivar leadId={lead.id} usuarios={usuarios} yo={yo} sucursalNombre={sucursalNombre} />
       )}
 
       <div className="detail-block">
