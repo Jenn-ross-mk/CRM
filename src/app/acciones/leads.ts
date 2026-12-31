@@ -247,6 +247,19 @@ export async function reasignarLead(leadId: number, vendedorId: number): Promise
 }
 
 /**
+ * Un usuario de un área deriva a mano una conversación suya a otra persona (Parte 34). Lo valida la base (derivar_lead):
+ * Postventa y Repuestos, a cualquier área; Convencional, Plan de ahorro y Usados, solo a Postventa o Repuestos.
+ * El chat pasa al sector y a la sucursal de quien lo recibe.
+ */
+export async function derivarLead(leadId: number, destinoId: number): Promise<Resultado> {
+  const { supabase } = await contexto();
+  const { data: destino, error: e } = await supabase.rpc('derivar_lead', { p_lead_id: leadId, p_destino_id: destinoId });
+  if (e) return error(e);
+  refresh();
+  return ok(`Conversación derivada a ${destino}.`);
+}
+
+/**
  * Lo que dijo el cliente al cargarlo a mano (por teléfono, en persona…) se guarda como nota interna: no es un
  * mensaje que haya llegado por WhatsApp, así que no abre la ventana de 24 horas ni cuenta como mensaje del cliente.
  */
